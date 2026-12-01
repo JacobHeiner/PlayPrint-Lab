@@ -1,0 +1,12 @@
+{
+  "name": "PlayPrint Lab",
+  "short_name": "PlayPrint Lab",
+  "id": "./?app=playprint-lab",
+  "start_url": "./?app=playprint-lab",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#11151c",
+  "theme_color": "#11151c",
+  "description": "PlayPrint design sandbox",
+  "icons": [{ "src": "./assets/lab/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

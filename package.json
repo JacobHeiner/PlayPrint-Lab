@@ -1,0 +1,17 @@
+{
+  "name": "playprint-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/check-safety.mjs --source-only && tsc -p tsconfig.json && node scripts/stamp-release.mjs && node scripts/check-safety.mjs",
+    "typecheck": "node scripts/check-safety.mjs --source-only && tsc -p tsconfig.json --noEmit",
+    "test": "node --test tests/*.test.* tests/isolation/*.test.* tests/lab/*.test.*",
+    "check:safety": "node scripts/check-safety.mjs --source-only",
+    "stamp-release": "node scripts/stamp-release.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "firebase": "10.14.1"
+  },
+  "version": "0.1.0"
+}
