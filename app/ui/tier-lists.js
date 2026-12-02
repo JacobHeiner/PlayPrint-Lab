@@ -15,6 +15,7 @@ import { pp64svg } from './icons.js';
 import { animate, bonusChoiceContent, flyStar, fmt, pp632Discarded, saveDraft, scoreStyle, tracker, } from './reviews.js';
 import { settingsState } from './settings.js';
 import { render } from './shell.js';
+import { shouldShowAutomaticModal } from '../lab/core/launch-policy.js';
 export const tierLists = {};
 export function refreshBonus(k, b) {
     let r = b.querySelector('.bonusToggle').getBoundingClientRect(), on = !!reviewSession.d.awards[k];
@@ -848,7 +849,7 @@ const v624phrases = [
     'Huzzah!',
 ];
 export function v624tips() {
-    if (session.guest || settingsState.onboarding)
+    if (!shouldShowAutomaticModal(document.documentElement.dataset.lab === 'true') || session.guest || settingsState.onboarding)
         return;
     let key = navigation.page === 'section'
         ? navigation.section +

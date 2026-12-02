@@ -1,4 +1,4 @@
-/** The Lab's volatile preferences cannot remember welcome-dialog dismissal across reloads. */
-export function shouldShowAutomaticWelcome(isLab) {
+/** Lab preferences reset on reload, so automatic modal prompts would repeatedly block navigation. */
+export function shouldShowAutomaticModal(isLab) {
     return !isLab;
 }

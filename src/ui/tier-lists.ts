@@ -45,6 +45,7 @@ import {
 } from './reviews.js';
 import { settingsState } from './settings.js';
 import { render } from './shell.js';
+import { shouldShowAutomaticModal } from '../lab/core/launch-policy.js';
 
 export const tierLists = {} as {
   v6tab: string;
@@ -977,7 +978,7 @@ const v624phrases = [
 ];
 
 export function v624tips() {
-  if (session.guest || settingsState.onboarding) return;
+  if (!shouldShowAutomaticModal(document.documentElement.dataset.lab === 'true') || session.guest || settingsState.onboarding) return;
   let key =
     navigation.page === 'section'
       ? navigation.section +

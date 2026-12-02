@@ -120,7 +120,7 @@
       "productionVersion": "V6.11.10",
       "integrationRequirements": "Lab-only navigation affordance. Do not include in production without a separately authorized production task.",
       "knownLimitations": "Opens the Lab panel without changing the inherited application route.",
-      "validation": "Regression test confirms the Lab launch skips the blocking welcome modal. Live browser checks confirm Find, Review, Profile, and Design Lab respond after dismissing the V0.4.4 modal. Desktop browser only; physical mobile testing unavailable."
+      "validation": "Regression tests confirm Lab launches skip automatic welcome and introductory modal tips. Live browser testing of V0.4.4 confirmed the welcome dialog overlays navigation; V0.4.5 testing confirmed the page tip also overlays navigation. Desktop browser only; physical mobile testing unavailable."
     },
     {
       "id": "lab.fixtures.samples",

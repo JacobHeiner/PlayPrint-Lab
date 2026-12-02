@@ -1,5 +1,9 @@
 # PlayPrint Lab changelog
 
+## V0.4.6
+
+- Prevented automatic welcome and introductory modal tips from blocking navigation on fresh Lab launches. Release notes remain available from the version button.
+
 ## V0.4.5
 
 - Prevented the automatically shown modal welcome dialog from blocking navigation on fresh Lab launches. Release notes remain available from the version button.

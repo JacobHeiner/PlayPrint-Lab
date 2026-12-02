@@ -1,8 +1,8 @@
 import { esc, root } from './dom.js';
 
 export const pp635log: [string, string, string[]][] = [
-  ['0.4.5', 'Keep navigation available on launch', [
-    'Stopped automatically opening the blocking welcome dialog in PlayPrint Lab. Open the version button to read release notes at any time.',
+  ['0.4.6', 'Keep navigation available on launch', [
+    'Stopped automatic welcome and introductory modal tips from blocking navigation in PlayPrint Lab. Open the version button to read release notes at any time.',
   ]],
   ['0.4.4', 'Audit documentation and reset refinements', [
     'Documented the design system, token values, architecture, isolation boundaries, visual audit findings, and production integration process.',

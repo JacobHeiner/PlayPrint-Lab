@@ -52,7 +52,7 @@ import { browserTierHistoryKey, restoreBrowserTierHistoryKey, tierLists, v624tip
 import { restoreExploreHistory } from './explore.js';
 import { restorePublicProfileHistory } from './public-profile.js';
 import { createBrowserHistoryCoordinator, type BrowserRouteEntry } from '../state/browser-history.js';
-import { shouldShowAutomaticWelcome } from '../lab/core/launch-policy.js';
+import { shouldShowAutomaticModal } from '../lab/core/launch-policy.js';
 
 function val(key: string, review: ReviewDraft = reviewSession.d) {
   return reviewRating(key, review);
@@ -574,7 +574,7 @@ export async function ppDrawBrand(
 }
 
 function ppWelcome() {
-  if (!shouldShowAutomaticWelcome(document.documentElement.dataset.lab === 'true') || session.guest || settingsState.onboarding) return;
+  if (!shouldShowAutomaticModal(document.documentElement.dataset.lab === 'true') || session.guest || settingsState.onboarding) return;
   let version = pp635log[0][0];
   if (
     readPref('playprint.lastWelcome', '') === version ||
