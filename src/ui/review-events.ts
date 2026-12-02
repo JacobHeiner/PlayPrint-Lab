@@ -269,7 +269,232 @@ export function attachReviewEventHandlers() {
         navigation.routeKey = '';
         sync();
         window.scrollTo(0, 0);
-    ion.stage = 'overall';
+      } else if (b.dataset.section) {
+        e.stopImmediatePropagation();
+        if (b.dataset.section === 'Reviews') {
+          navigation.page = 'library';
+          reviewLibrary.sort = 'recent';
+        } else {
+          navigation.section = b.dataset.section;
+          navigation.page = 'section';
+          navigation.routeKey = '';
+          if (navigation.section === 'Rankings') resetRankingsView();
+          if (navigation.section === 'Settings') {
+            settingsState.prefEditing = false;
+            settingsState.themeExpanded = false;
+            settingsState.prefDraft = [...reviewSession.profileWeights];
+          }
+        }
+        render();
+        window.scrollTo(0, 0);
+      }
+    },
+    true,
+  );
+  root.addEventListener('input', (e) => {
+    if ((e.target as HTMLElement).id === 'quickslider') {
+      let n = +(e.target as HTMLInputElement).value;
+      set('o', n / 20);
+      normalize(reviewSession.d);
+      (e.target as HTMLElement).style.background =
+        `linear-gradient(to right,hsl(${n * 1.2},70%,45%) ${n}%,#8884 ${n}%)`;
+      root.querySelector<HTMLElement>('#quickvalue')!.textContent = String(n);
+      root.querySelector<HTMLButtonElement>('[data-a=finish]')!.disabled = false;
+      root.querySelector<HTMLElement>('#bars')!.innerHTML = bars();
+      refreshMini();
+      pointLabels();
+      animate(score(reviewSession.d));
+      saveDraft();
+      return;
+    }
+    if ((e.target as HTMLElement).id === 'richEditor') {
+      reviewSession.d.richNote = cleanRich((e.target as HTMLElement).innerHTML);
+      reviewSession.d.note = (e.target as HTMLElement).innerText;
+      saveDraft();
+      return;
+    }
+    if ((e.target as HTMLElement).id === 'gamesearch') {
+      root.querySelector<HTMLElement>('#gameresults')!.innerHTML = gameResults(
+        (e.target as HTMLInputElement).value,
+      );
+      pp660Search(e.target as HTMLInputElement, root.querySelector<HTMLElement>('#gameresults'), (rows) => {
+        root.querySelector<HTMLElement>('#gameresults')!.innerHTML = pp661Rows(rows, 'data-pickgame');
+      });
+      return;
+    }
+    if ((e.target as HTMLElement).dataset.pref !== undefined) {
+      settingsState.prefDraft[+(e.target as HTMLElement).dataset.pref!] = +(e.target as HTMLInputElement)
+        .value;
+      root.querySelector<HTMLElement>('#prefpreview')!.innerHTML = prefPreview();
+      root.querySelector<HTMLElement>('#prefimp' + (e.target as HTMLElement).dataset.pref)!.textContent =
+        importance[+(e.target as HTMLInputElement).value];
+      return;
+    }
+    if ((e.target as HTMLElement).id === 'name') {
+      reviewSession.d.name = (e.target as HTMLInputElement).value;
+      reviewSession.d.gameId = gameFor(reviewSession.d.name)?.id;
+      let b = root.querySelector<HTMLButtonElement>('[data-a=save]');
+      if (b) b.disabled = !reviewSession.d.name.trim() || score(reviewSession.d) === null;
+      let n = root.querySelector<HTMLElement>('#currentname');
+      if (n) n.textContent = reviewSession.d.name || 'New game review';
+      if (root.querySelector<HTMLElement>('#rank'))
+        root.querySelector<HTMLElement>('#rank')!.innerHTML = rankPreview();
+    }
+    if ((e.target as HTMLElement).id === 'note') reviewSession.d.note = (e.target as HTMLInputElement).value;
+    if ((e.target as HTMLElement).dataset.w !== undefined) {
+      let i = +(e.target as HTMLElement).dataset.w!;
+      reviewSession.d.weights[i] = +(e.target as HTMLInputElement).value;
+      root.querySelector<HTMLElement>('#imp' + i)!.textContent = importance[reviewSession.d.weights[i]];
+      root.querySelector<HTMLElement>('#reviewPriorityWheel')!.innerHTML = priorityWheel(
+        reviewSession.d.weights,
+      );
+      root.querySelector<HTMLElement>('#bars')!.innerHTML = bars();
+      refreshMini();
+      if (root.querySelector<HTMLElement>('#rank'))
+        root.querySelector<HTMLElement>('#rank')!.innerHTML = rankPreview();
+      animate(score(reviewSession.d));
+      saveDraft();
+    }
+  });
+  root.addEventListener('change', (e) => {
+    if ((e.target as HTMLElement).id === 'sort') {
+      reviewLibrary.sort = (e.target as HTMLInputElement).value as ReviewSort;
+      render();
+    }
+  });
+  root.addEventListener('mousedown', (e) => {
+    if ((e.target as HTMLElement).closest<HTMLElement>('[data-format]')) e.preventDefault();
+  });
+  root.addEventListener('click', (e) => {
+    let b = (e.target as HTMLElement).closest('button');
+    if (!b || b.disabled || reviewSession.busy) return;
+    let a = b.dataset.a,
+      k = key(),
+      rect = b.getBoundingClientRect();
+    clearTimeout(autoTimer);
+    reviewSession.notice = '';
+    if (b.dataset.awardkey !== undefined) {
+      let k = b.dataset.awardkey;
+      if (val(k) !== 5 || !activeKeys(reviewSession.d).includes(k)) return;
+      if (reviewSession.d.awards[k]) delete reviewSession.d.awards[k];
+      else if (bonus(reviewSession.d) < 2) reviewSession.d.awards[k] = 1;
+      else return;
+      refreshBonus(k, b);
+      return;
+    }
+    if (b.dataset.format) {
+      let scroll = window.scrollY;
+      root.querySelector<HTMLElement>('#richEditor')?.focus({ preventScroll: true });
+      let cmd = b.dataset.format;
+      if (cmd === 'createLink') {
+        let selection = getSelection();
+        if (!selection || selection.isCollapsed) {
+          alert('Select the text you want to link first.');
+          return;
+        }
+        let range = selection.getRangeAt(0).cloneRange(),
+          url = prompt('Enter a Lab-local asset path');
+        if (!url) return;
+        let href = safeLink(url);
+        if (!href) {
+          alert('Enter a valid HTTP or HTTPS URL.');
+          return;
+        }
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.execCommand(cmd, false, href);
+      } else {
+        let states = ['bold', 'italic', 'underline'].map((c) => [c, document.queryCommandState(c)] as const);
+        document.execCommand(cmd, false, null!);
+        if (cmd === 'insertUnorderedList' && getSelection()?.isCollapsed)
+          for (let [c, on] of states)
+            if (document.queryCommandState(c) !== on) document.execCommand(c, false, null!);
+      }
+      window.scrollTo(0, scroll);
+      b.classList.add('toolflash');
+      setTimeout(() => b.classList.remove('toolflash'), 250);
+      refreshTools();
+      let ed = root.querySelector<HTMLElement>('#richEditor');
+      reviewSession.d.richNote = cleanRich(ed!.innerHTML);
+      reviewSession.d.note = ed!.innerText;
+      saveDraft();
+      return;
+    }
+    if (b.dataset.r !== undefined) {
+      let n = +b.dataset.r;
+      if (reviewSession.stage === 'group' && !detailView() && reviewSession.d.expanded[reviewSession.g]) {
+        if (
+          reviewSession.d.details[reviewSession.g].some((v) => v !== null) &&
+          !confirm(
+            'Use a single rating for this category instead? Your detailed ratings will be retained if you expand again.',
+          )
+        )
+          return;
+        reviewSession.d.expanded[reviewSession.g] = false;
+      }
+      set(k, n);
+      normalize(reviewSession.d);
+      reviewSession.warning = false;
+      update(rect, n, colors[n], false);
+      queueAdvance();
+      return;
+    }
+    if (b.dataset.primaryjump !== undefined) {
+      let i = +b.dataset.primaryjump;
+      if (reviewSession.stage === 'group' && i !== reviewSession.g) {
+        reviewSession.settings = false;
+        move(() => visitGroup(i));
+      }
+      return;
+    }
+    if (b.dataset.j !== undefined) {
+      move(() => (reviewSession.d.cursor[reviewSession.g] = +b.dataset.j!));
+      return;
+    }
+    if (b.dataset.remove !== undefined) {
+      delete reviewSession.d.awards[b.dataset.remove];
+      reviewSession.warning = false;
+      sync();
+      return;
+    }
+    if (b.dataset.edit !== undefined) {
+      reviewSession.g = +b.dataset.edit;
+      reviewSession.stage = 'group';
+      sync('enter');
+      return;
+    }
+    if (b.dataset.open !== undefined) {
+      reviewSession.d = JSON.parse(
+        JSON.stringify(reviewLibrary.library.find((x) => x.id === b.dataset.open)),
+      );
+      navigation.page = 'review';
+      reviewSession.stage = 'writing';
+      reviewSession.settings = false;
+      sync();
+      return;
+    }
+    if (b.dataset.delete !== undefined) {
+      let id = b.dataset.delete;
+      writePref('playprint.deletedReviewIds', [
+        ...new Set([...readPref('playprint.deletedReviewIds', []), id]),
+      ]);
+      reviewLibrary.library = reviewLibrary.library.filter((x) => x.id !== id);
+      persist();
+      community.scheduleFeedSync?.();
+      if (navigation.page === 'reviewdetail') navigation.page = 'library';
+      render();
+      return;
+    }
+    switch (a) {
+      case 'reviewback':
+        if (reviewSession.stage === 'adjust') {
+          reviewSession.stage = 'confirm';
+          sync();
+          break;
+        }
+        if (expActive() && !reviewSession.settings) {
+          if (reviewSession.d.ppNewFlow) {
+            reviewSession.stage = 'overall';
             reviewSession.d.deep = false;
             reviewSession.d.reviewLayout = 'guided';
           } else {
@@ -525,232 +750,7 @@ export function attachReviewEventHandlers() {
         let t = root.querySelector<HTMLInputElement>('#journalText')!.value.trim();
         if (t) {
           journalState.journalEntries.push({ gameId: gameKey(reviewSession.d), time: Date.now(), text: t });
-          writePref('playprint.journal.v1', journalS  } else if (b.dataset.section) {
-        e.stopImmediatePropagation();
-        if (b.dataset.section === 'Reviews') {
-          navigation.page = 'library';
-          reviewLibrary.sort = 'recent';
-        } else {
-          navigation.section = b.dataset.section;
-          navigation.page = 'section';
-          navigation.routeKey = '';
-          if (navigation.section === 'Rankings') resetRankingsView();
-          if (navigation.section === 'Settings') {
-            settingsState.prefEditing = false;
-            settingsState.themeExpanded = false;
-            settingsState.prefDraft = [...reviewSession.profileWeights];
-          }
-        }
-        render();
-        window.scrollTo(0, 0);
-      }
-    },
-    true,
-  );
-  root.addEventListener('input', (e) => {
-    if ((e.target as HTMLElement).id === 'quickslider') {
-      let n = +(e.target as HTMLInputElement).value;
-      set('o', n / 20);
-      normalize(reviewSession.d);
-      (e.target as HTMLElement).style.background =
-        `linear-gradient(to right,hsl(${n * 1.2},70%,45%) ${n}%,#8884 ${n}%)`;
-      root.querySelector<HTMLElement>('#quickvalue')!.textContent = String(n);
-      root.querySelector<HTMLButtonElement>('[data-a=finish]')!.disabled = false;
-      root.querySelector<HTMLElement>('#bars')!.innerHTML = bars();
-      refreshMini();
-      pointLabels();
-      animate(score(reviewSession.d));
-      saveDraft();
-      return;
-    }
-    if ((e.target as HTMLElement).id === 'richEditor') {
-      reviewSession.d.richNote = cleanRich((e.target as HTMLElement).innerHTML);
-      reviewSession.d.note = (e.target as HTMLElement).innerText;
-      saveDraft();
-      return;
-    }
-    if ((e.target as HTMLElement).id === 'gamesearch') {
-      root.querySelector<HTMLElement>('#gameresults')!.innerHTML = gameResults(
-        (e.target as HTMLInputElement).value,
-      );
-      pp660Search(e.target as HTMLInputElement, root.querySelector<HTMLElement>('#gameresults'), (rows) => {
-        root.querySelector<HTMLElement>('#gameresults')!.innerHTML = pp661Rows(rows, 'data-pickgame');
-      });
-      return;
-    }
-    if ((e.target as HTMLElement).dataset.pref !== undefined) {
-      settingsState.prefDraft[+(e.target as HTMLElement).dataset.pref!] = +(e.target as HTMLInputElement)
-        .value;
-      root.querySelector<HTMLElement>('#prefpreview')!.innerHTML = prefPreview();
-      root.querySelector<HTMLElement>('#prefimp' + (e.target as HTMLElement).dataset.pref)!.textContent =
-        importance[+(e.target as HTMLInputElement).value];
-      return;
-    }
-    if ((e.target as HTMLElement).id === 'name') {
-      reviewSession.d.name = (e.target as HTMLInputElement).value;
-      reviewSession.d.gameId = gameFor(reviewSession.d.name)?.id;
-      let b = root.querySelector<HTMLButtonElement>('[data-a=save]');
-      if (b) b.disabled = !reviewSession.d.name.trim() || score(reviewSession.d) === null;
-      let n = root.querySelector<HTMLElement>('#currentname');
-      if (n) n.textContent = reviewSession.d.name || 'New game review';
-      if (root.querySelector<HTMLElement>('#rank'))
-        root.querySelector<HTMLElement>('#rank')!.innerHTML = rankPreview();
-    }
-    if ((e.target as HTMLElement).id === 'note') reviewSession.d.note = (e.target as HTMLInputElement).value;
-    if ((e.target as HTMLElement).dataset.w !== undefined) {
-      let i = +(e.target as HTMLElement).dataset.w!;
-      reviewSession.d.weights[i] = +(e.target as HTMLInputElement).value;
-      root.querySelector<HTMLElement>('#imp' + i)!.textContent = importance[reviewSession.d.weights[i]];
-      root.querySelector<HTMLElement>('#reviewPriorityWheel')!.innerHTML = priorityWheel(
-        reviewSession.d.weights,
-      );
-      root.querySelector<HTMLElement>('#bars')!.innerHTML = bars();
-      refreshMini();
-      if (root.querySelector<HTMLElement>('#rank'))
-        root.querySelector<HTMLElement>('#rank')!.innerHTML = rankPreview();
-      animate(score(reviewSession.d));
-      saveDraft();
-    }
-  });
-  root.addEventListener('change', (e) => {
-    if ((e.target as HTMLElement).id === 'sort') {
-      reviewLibrary.sort = (e.target as HTMLInputElement).value as ReviewSort;
-      render();
-    }
-  });
-  root.addEventListener('mousedown', (e) => {
-    if ((e.target as HTMLElement).closest<HTMLElement>('[data-format]')) e.preventDefault();
-  });
-  root.addEventListener('click', (e) => {
-    let b = (e.target as HTMLElement).closest('button');
-    if (!b || b.disabled || reviewSession.busy) return;
-    let a = b.dataset.a,
-      k = key(),
-      rect = b.getBoundingClientRect();
-    clearTimeout(autoTimer);
-    reviewSession.notice = '';
-    if (b.dataset.awardkey !== undefined) {
-      let k = b.dataset.awardkey;
-      if (val(k) !== 5 || !activeKeys(reviewSession.d).includes(k)) return;
-      if (reviewSession.d.awards[k]) delete reviewSession.d.awards[k];
-      else if (bonus(reviewSession.d) < 2) reviewSession.d.awards[k] = 1;
-      else return;
-      refreshBonus(k, b);
-      return;
-    }
-    if (b.dataset.format) {
-      let scroll = window.scrollY;
-      root.querySelector<HTMLElement>('#richEditor')?.focus({ preventScroll: true });
-      let cmd = b.dataset.format;
-      if (cmd === 'createLink') {
-        let selection = getSelection();
-        if (!selection || selection.isCollapsed) {
-          alert('Select the text you want to link first.');
-          return;
-        }
-        let range = selection.getRangeAt(0).cloneRange(),
-          url = prompt('Enter a Lab-local asset path');
-        if (!url) return;
-        let href = safeLink(url);
-        if (!href) {
-          alert('Enter a valid HTTP or HTTPS URL.');
-          return;
-        }
-        selection.removeAllRanges();
-        selection.addRange(range);
-        document.execCommand(cmd, false, href);
-      } else {
-        let states = ['bold', 'italic', 'underline'].map((c) => [c, document.queryCommandState(c)] as const);
-        document.execCommand(cmd, false, null!);
-        if (cmd === 'insertUnorderedList' && getSelection()?.isCollapsed)
-          for (let [c, on] of states)
-            if (document.queryCommandState(c) !== on) document.execCommand(c, false, null!);
-      }
-      window.scrollTo(0, scroll);
-      b.classList.add('toolflash');
-      setTimeout(() => b.classList.remove('toolflash'), 250);
-      refreshTools();
-      let ed = root.querySelector<HTMLElement>('#richEditor');
-      reviewSession.d.richNote = cleanRich(ed!.innerHTML);
-      reviewSession.d.note = ed!.innerText;
-      saveDraft();
-      return;
-    }
-    if (b.dataset.r !== undefined) {
-      let n = +b.dataset.r;
-      if (reviewSession.stage === 'group' && !detailView() && reviewSession.d.expanded[reviewSession.g]) {
-        if (
-          reviewSession.d.details[reviewSession.g].some((v) => v !== null) &&
-          !confirm(
-            'Use a single rating for this category instead? Your detailed ratings will be retained if you expand again.',
-          )
-        )
-          return;
-        reviewSession.d.expanded[reviewSession.g] = false;
-      }
-      set(k, n);
-      normalize(reviewSession.d);
-      reviewSession.warning = false;
-      update(rect, n, colors[n], false);
-      queueAdvance();
-      return;
-    }
-    if (b.dataset.primaryjump !== undefined) {
-      let i = +b.dataset.primaryjump;
-      if (reviewSession.stage === 'group' && i !== reviewSession.g) {
-        reviewSession.settings = false;
-        move(() => visitGroup(i));
-      }
-      return;
-    }
-    if (b.dataset.j !== undefined) {
-      move(() => (reviewSession.d.cursor[reviewSession.g] = +b.dataset.j!));
-      return;
-    }
-    if (b.dataset.remove !== undefined) {
-      delete reviewSession.d.awards[b.dataset.remove];
-      reviewSession.warning = false;
-      sync();
-      return;
-    }
-    if (b.dataset.edit !== undefined) {
-      reviewSession.g = +b.dataset.edit;
-      reviewSession.stage = 'group';
-      sync('enter');
-      return;
-    }
-    if (b.dataset.open !== undefined) {
-      reviewSession.d = JSON.parse(
-        JSON.stringify(reviewLibrary.library.find((x) => x.id === b.dataset.open)),
-      );
-      navigation.page = 'review';
-      reviewSession.stage = 'writing';
-      reviewSession.settings = false;
-      sync();
-      return;
-    }
-    if (b.dataset.delete !== undefined) {
-      let id = b.dataset.delete;
-      writePref('playprint.deletedReviewIds', [
-        ...new Set([...readPref('playprint.deletedReviewIds', []), id]),
-      ]);
-      reviewLibrary.library = reviewLibrary.library.filter((x) => x.id !== id);
-      persist();
-      community.scheduleFeedSync?.();
-      if (navigation.page === 'reviewdetail') navigation.page = 'library';
-      render();
-      return;
-    }
-    switch (a) {
-      case 'reviewback':
-        if (reviewSession.stage === 'adjust') {
-          reviewSession.stage = 'confirm';
-          sync();
-          break;
-        }
-        if (expActive() && !reviewSession.settings) {
-          if (reviewSession.d.ppNewFlow) {
-            reviewSesstate.journalEntries);
+          writePref('playprint.journal.v1', journalState.journalEntries);
           root.querySelector<HTMLElement>('#journalHost')!.innerHTML = journalView();
         }
         break;

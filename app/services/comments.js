@@ -1,195 +1,4 @@
-id,
-                text,
-                ...(target ? { parentId: target.parentId } : {}),
-                ...(target?.replyId ? { replyToId: target.replyId, replyToAuthorId: target.authorId } : {}),
-            };
-            const ref = await fs.addDoc(target ? replies : tops, { ...data, createdAt: fs.serverTimestamp() });
-            return { ...data, id: ref.id, localTime: Date.now() };
-        },
-        async edit(comment, text) {
-            await fs.updateDoc(fs.doc(comment.parentId ? replies : tops, comment.id), { text });
-        },
-        async remove(comment) {
-            if (comment.parentId)
-                await fs.deleteDoc(fs.doc(replies, comment.id));
-            else
-                await fs.updateDoc(fs.doc(tops, comment.id), { text: '', deleted: true });
-        },
-    };
-}
-export function openLocalComments(id, read, write) {
-    const uid = scope || 'local';
-    const stored = () => read().map((item, index) => ({ ...item, id: item.id || `legacy-${index}` }));
-    const asComment = (item) => ({ ...item, localTime: item.time, authorId: uid });
-    showComments(`local.${id}`, uid, {
-        async total() {
-            return stored().filter((item) => !item.deleted).length;
-        },
-        async replyCount(parentId) {
-            return stored().filter((item) => item.parentId === parentId).length;
-        },
-        async page(parentId, cursor) {
-            const all = stored().filter((item) => item.parentId === parentId)
-                .sort((a, b) => parentId ? a.time - b.time : b.time - a.time);
-            const start = cursor ? all.findIndex((item) => item.id === cursor) + 1 : 0;
-            const rows = all.slice(start, start + pageSize);
-            return { rows: rows.map(asComment), more: start + pageSize < all.length, cursor: rows.at(-1)?.id };
-        },
-        async add(text, target) {
-            const item = { id: crypto.randomUUID(), time: Date.now(), text, ...(target ? { parentId: target.parentId } : {}) };
-            write([...stored(), item]);
-            return asComment(item);
-        },
-        async edit(comment, text) {
-            write(stored().map((item) => item.id === comment.id ? { ...item, text } : item));
-        },
-        async remove(comment) {
-            const rows = stored();
-            write(comment.parentId
-                ? rows.filter((item) => item.id !== comment.id)
-                : rows.map((item) => item.id === comment.id ? { ...item, text: '', deleted: true } : item));
-        },
-    }, true);
-}
-function showComments(key, uid, source, local = false) {
-    if (open.has(key))
-        return;
-    const top = { rows: [], more: true };
-    const threads = new Map();
-    const authors = new Map();
-    const pendingProfiles = new Set();
-    const d = v61dialog(`
-    <header class="commentHeader">
-      <h2 id="commentHeading">Comments <span></span></h2>
-      ${button('close', 'Close comments', '×')}
-    </header>
-    <section class="commentList" aria-label="Comments"></section>
-    <form class="commentComposer">
-      <div class="commentContext" hidden><span></span>${button('cancel', 'Cancel', '×')}</div>
-      <div class="commentInput">${pp64avatar(pp64profile())}
-        <textarea rows="1" maxlength="5000" aria-label="Add a comment"></textarea>
-        <button type="submit" class="commentSend" aria-label="Send comment" disabled>
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h15"/></svg>
-        </button>
-      </div>
-      <p class="commentError" role="alert" hidden></p>
-    </form>
-  `);
-    d.classList.add('commentSheet');
-    d.setAttribute('aria-labelledby', 'commentHeading');
-    open.set(key, d);
-    const list = d.querySelector('.commentList');
-    const headingCount = d.querySelector('h2 span');
-    const form = d.querySelector('form');
-    const input = d.querySelector('textarea');
-    const send = d.querySelector('.commentSend');
-    const context = d.querySelector('.commentContext');
-    const error = d.querySelector('.commentError');
-    const viewport = window.visualViewport;
-    let draft = draftStore(key);
-    let editing;
-    let saving = false;
-    let menu;
-    let newRow;
-    let pendingTotal;
-    function fit() {
-        const height = viewport?.height ?? window.innerHeight;
-        const bottom = Math.max(0, window.innerHeight - height - (viewport?.offsetTop ?? 0));
-        d.style.setProperty('--comment-viewport', `${height}px`);
-        d.style.setProperty('--comment-bottom', `${bottom}px`);
-        sizeInput();
-    }
-    function sizeInput() {
-        input.style.height = 'auto';
-        input.style.height = `${input.scrollHeight}px`;
-    }
-    function syncEditor() {
-        const placeholder = editing ? 'Edit your comment...' : draft.reply ? 'Write a reply...' : 'Add a comment...';
-        input.placeholder = placeholder;
-        input.setAttribute('aria-label', placeholder);
-        context.hidden = !editing && !draft.reply;
-        context.querySelector('span').textContent = editing ? 'Editing comment' : draft.reply ? `Replying to ${draft.reply.name}` : '';
-        input.readOnly = saving;
-        send.disabled = saving || !input.value.trim();
-        send.setAttribute('aria-label', editing ? 'Save changes' : draft.reply ? 'Send reply' : 'Send comment');
-        sizeInput();
-    }
-    function message(text) {
-        error.textContent = text;
-        error.hidden = !text;
-    }
-    function refreshCount(refresh = false) {
-        const pending = source.total(refresh);
-        pendingTotal = pending;
-        void pending.then((total) => {
-            if (pendingTotal !== pending)
-                return;
-            headingCount.textContent = String(total);
-            pp679Comments();
-        }, () => { });
-    }
-    function getThread(id) {
-        let thread = threads.get(id);
-        if (!thread) {
-            thread = { rows: [], more: true, expanded: false };
-            threads.set(id, thread);
-        }
-        return thread;
-    }
-    async function refreshThread(id) {
-        try {
-            getThread(id).count = await source.replyCount(id);
-            paint();
-        }
-        catch {
-            // The thread can still be opened if the count request fails.
-        }
-    }
-    function name(comment) {
-        return authors.get(comment.authorId)?.displayName || (comment.authorId === uid ? pp64profile().name : 'Player');
-    }
-    function loadAuthors(rows) {
-        if (local)
-            return;
-        const ids = new Set(rows.filter((comment) => !comment.deleted)
-            .flatMap((comment) => [comment.authorId, comment.replyToAuthorId]));
-        for (const id of ids) {
-            if (!id || authors.has(id) || pendingProfiles.has(id))
-                continue;
-            pendingProfiles.add(id);
-            void profile(id).then((author) => {
-                authors.set(id, author);
-                pendingProfiles.delete(id);
-                paint();
-            });
-        }
-    }
-    function markup(comment) {
-        const id = esc(comment.id);
-        const author = name(comment);
-        const profileLabel = esc(`Open ${author}'s profile`);
-        const thread = !comment.parentId ? getThread(comment.id) : undefined;
-        if (comment.deleted && thread?.count === 0)
-            return '';
-        return `<article class="commentRow${comment.id === newRow ? ' commentNew' : ''}" data-comment-id="${id}">
-      ${comment.deleted ? '<span></span>' : `<button type="button" class="commentAvatar" data-comment-action="profile" aria-label="${profileLabel}">${local ? pp64avatar(pp64profile()) : pp651Avatar(authors.get(comment.authorId) || {})}</button>`}
-      <div class="commentBody">
-        ${comment.deleted ? '<p class="commentMuted">Comment deleted</p>' : `
-          <div class="commentMeta">
-            <button type="button" data-comment-action="profile" aria-label="${profileLabel}"><strong>${esc(author)}</strong></button>
-            <small>${esc(ago(comment))}</small>
-            ${comment.authorId === uid ? `<div class="commentManage">
-              <button type="button" data-comment-action="menu" aria-label="Comment actions" aria-expanded="${menu === comment.id}">⋯</button>
-              ${menu === comment.id ? `<div class="commentMenu">${button('edit', 'Edit')}${button('delete', 'Delete')}</div>` : ''}
-            </div>` : ''}
-          </div>
-          <p>${comment.replyToAuthorId ? `<span class="commentMention">@${esc(authors.get(comment.replyToAuthorId)?.displayName || 'Player')} </span>` : ''}${esc(comment.text)}</p>
-          ${button('reply', 'Reply')}
-        `}
-        ${thread && (thread.count !== 0 || thread.expanded) ? `
-          <button type="button" data-comment-action="thread" aria-expanded="${thread.expanded}">${thread.expanded
-            ? 'Hide replies'
-            : thread.count === undefined ? 'View replies' : `View ${import { scope } from './auth.js';
+import { scope } from './auth.js';
 import { publicFeed } from './community-feed.js';
 import { errorCode } from './firebase-types.js';
 import { fs, loadPublicProfile, pp651Avatar } from './profiles.js';
@@ -386,18 +195,198 @@ function remoteSource(key, uid) {
         },
         async add(text, target) {
             const data = {
-                authorId: uction initializeComments() {
-    community.openComments = (key) => {
-        if (!scope)
-            return community.requireAccount?.();
-        if (!key || !publicFeed) {
-            alert('This post is not synced yet.');
-            return;
-        }
-        showComments(key, scope, remoteSource(key, scope));
+                authorId: uid,
+                text,
+                ...(target ? { parentId: target.parentId } : {}),
+                ...(target?.replyId ? { replyToId: target.replyId, replyToAuthorId: target.authorId } : {}),
+            };
+            const ref = await fs.addDoc(target ? replies : tops, { ...data, createdAt: fs.serverTimestamp() });
+            return { ...data, id: ref.id, localTime: Date.now() };
+        },
+        async edit(comment, text) {
+            await fs.updateDoc(fs.doc(comment.parentId ? replies : tops, comment.id), { text });
+        },
+        async remove(comment) {
+            if (comment.parentId)
+                await fs.deleteDoc(fs.doc(replies, comment.id));
+            else
+                await fs.updateDoc(fs.doc(tops, comment.id), { text: '', deleted: true });
+        },
     };
 }
-thread.count} ${thread.count === 1 ? 'reply' : 'replies'}`}</button>
+export function openLocalComments(id, read, write) {
+    const uid = scope || 'local';
+    const stored = () => read().map((item, index) => ({ ...item, id: item.id || `legacy-${index}` }));
+    const asComment = (item) => ({ ...item, localTime: item.time, authorId: uid });
+    showComments(`local.${id}`, uid, {
+        async total() {
+            return stored().filter((item) => !item.deleted).length;
+        },
+        async replyCount(parentId) {
+            return stored().filter((item) => item.parentId === parentId).length;
+        },
+        async page(parentId, cursor) {
+            const all = stored().filter((item) => item.parentId === parentId)
+                .sort((a, b) => parentId ? a.time - b.time : b.time - a.time);
+            const start = cursor ? all.findIndex((item) => item.id === cursor) + 1 : 0;
+            const rows = all.slice(start, start + pageSize);
+            return { rows: rows.map(asComment), more: start + pageSize < all.length, cursor: rows.at(-1)?.id };
+        },
+        async add(text, target) {
+            const item = { id: crypto.randomUUID(), time: Date.now(), text, ...(target ? { parentId: target.parentId } : {}) };
+            write([...stored(), item]);
+            return asComment(item);
+        },
+        async edit(comment, text) {
+            write(stored().map((item) => item.id === comment.id ? { ...item, text } : item));
+        },
+        async remove(comment) {
+            const rows = stored();
+            write(comment.parentId
+                ? rows.filter((item) => item.id !== comment.id)
+                : rows.map((item) => item.id === comment.id ? { ...item, text: '', deleted: true } : item));
+        },
+    }, true);
+}
+function showComments(key, uid, source, local = false) {
+    if (open.has(key))
+        return;
+    const top = { rows: [], more: true };
+    const threads = new Map();
+    const authors = new Map();
+    const pendingProfiles = new Set();
+    const d = v61dialog(`
+    <header class="commentHeader">
+      <h2 id="commentHeading">Comments <span></span></h2>
+      ${button('close', 'Close comments', '×')}
+    </header>
+    <section class="commentList" aria-label="Comments"></section>
+    <form class="commentComposer">
+      <div class="commentContext" hidden><span></span>${button('cancel', 'Cancel', '×')}</div>
+      <div class="commentInput">${pp64avatar(pp64profile())}
+        <textarea rows="1" maxlength="5000" aria-label="Add a comment"></textarea>
+        <button type="submit" class="commentSend" aria-label="Send comment" disabled>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h15"/></svg>
+        </button>
+      </div>
+      <p class="commentError" role="alert" hidden></p>
+    </form>
+  `);
+    d.classList.add('commentSheet');
+    d.setAttribute('aria-labelledby', 'commentHeading');
+    open.set(key, d);
+    const list = d.querySelector('.commentList');
+    const headingCount = d.querySelector('h2 span');
+    const form = d.querySelector('form');
+    const input = d.querySelector('textarea');
+    const send = d.querySelector('.commentSend');
+    const context = d.querySelector('.commentContext');
+    const error = d.querySelector('.commentError');
+    const viewport = window.visualViewport;
+    let draft = draftStore(key);
+    let editing;
+    let saving = false;
+    let menu;
+    let newRow;
+    let pendingTotal;
+    function fit() {
+        const height = viewport?.height ?? window.innerHeight;
+        const bottom = Math.max(0, window.innerHeight - height - (viewport?.offsetTop ?? 0));
+        d.style.setProperty('--comment-viewport', `${height}px`);
+        d.style.setProperty('--comment-bottom', `${bottom}px`);
+        sizeInput();
+    }
+    function sizeInput() {
+        input.style.height = 'auto';
+        input.style.height = `${input.scrollHeight}px`;
+    }
+    function syncEditor() {
+        const placeholder = editing ? 'Edit your comment...' : draft.reply ? 'Write a reply...' : 'Add a comment...';
+        input.placeholder = placeholder;
+        input.setAttribute('aria-label', placeholder);
+        context.hidden = !editing && !draft.reply;
+        context.querySelector('span').textContent = editing ? 'Editing comment' : draft.reply ? `Replying to ${draft.reply.name}` : '';
+        input.readOnly = saving;
+        send.disabled = saving || !input.value.trim();
+        send.setAttribute('aria-label', editing ? 'Save changes' : draft.reply ? 'Send reply' : 'Send comment');
+        sizeInput();
+    }
+    function message(text) {
+        error.textContent = text;
+        error.hidden = !text;
+    }
+    function refreshCount(refresh = false) {
+        const pending = source.total(refresh);
+        pendingTotal = pending;
+        void pending.then((total) => {
+            if (pendingTotal !== pending)
+                return;
+            headingCount.textContent = String(total);
+            pp679Comments();
+        }, () => { });
+    }
+    function getThread(id) {
+        let thread = threads.get(id);
+        if (!thread) {
+            thread = { rows: [], more: true, expanded: false };
+            threads.set(id, thread);
+        }
+        return thread;
+    }
+    async function refreshThread(id) {
+        try {
+            getThread(id).count = await source.replyCount(id);
+            paint();
+        }
+        catch {
+            // The thread can still be opened if the count request fails.
+        }
+    }
+    function name(comment) {
+        return authors.get(comment.authorId)?.displayName || (comment.authorId === uid ? pp64profile().name : 'Player');
+    }
+    function loadAuthors(rows) {
+        if (local)
+            return;
+        const ids = new Set(rows.filter((comment) => !comment.deleted)
+            .flatMap((comment) => [comment.authorId, comment.replyToAuthorId]));
+        for (const id of ids) {
+            if (!id || authors.has(id) || pendingProfiles.has(id))
+                continue;
+            pendingProfiles.add(id);
+            void profile(id).then((author) => {
+                authors.set(id, author);
+                pendingProfiles.delete(id);
+                paint();
+            });
+        }
+    }
+    function markup(comment) {
+        const id = esc(comment.id);
+        const author = name(comment);
+        const profileLabel = esc(`Open ${author}'s profile`);
+        const thread = !comment.parentId ? getThread(comment.id) : undefined;
+        if (comment.deleted && thread?.count === 0)
+            return '';
+        return `<article class="commentRow${comment.id === newRow ? ' commentNew' : ''}" data-comment-id="${id}">
+      ${comment.deleted ? '<span></span>' : `<button type="button" class="commentAvatar" data-comment-action="profile" aria-label="${profileLabel}">${local ? pp64avatar(pp64profile()) : pp651Avatar(authors.get(comment.authorId) || {})}</button>`}
+      <div class="commentBody">
+        ${comment.deleted ? '<p class="commentMuted">Comment deleted</p>' : `
+          <div class="commentMeta">
+            <button type="button" data-comment-action="profile" aria-label="${profileLabel}"><strong>${esc(author)}</strong></button>
+            <small>${esc(ago(comment))}</small>
+            ${comment.authorId === uid ? `<div class="commentManage">
+              <button type="button" data-comment-action="menu" aria-label="Comment actions" aria-expanded="${menu === comment.id}">⋯</button>
+              ${menu === comment.id ? `<div class="commentMenu">${button('edit', 'Edit')}${button('delete', 'Delete')}</div>` : ''}
+            </div>` : ''}
+          </div>
+          <p>${comment.replyToAuthorId ? `<span class="commentMention">@${esc(authors.get(comment.replyToAuthorId)?.displayName || 'Player')} </span>` : ''}${esc(comment.text)}</p>
+          ${button('reply', 'Reply')}
+        `}
+        ${thread && (thread.count !== 0 || thread.expanded) ? `
+          <button type="button" data-comment-action="thread" aria-expanded="${thread.expanded}">${thread.expanded
+            ? 'Hide replies'
+            : thread.count === undefined ? 'View replies' : `View ${thread.count} ${thread.count === 1 ? 'reply' : 'replies'}`}</button>
           ${thread.expanded ? `<div class="commentReplies">${pageMarkup(thread, 'more-replies', 'No replies yet.')}</div>` : ''}
         ` : ''}
       </div>
@@ -641,4 +630,14 @@ thread.count} ${thread.count === 1 ? 'reply' : 'replies'}`}</button>
     refreshCount();
     void load(top);
 }
-export fun
+export function initializeComments() {
+    community.openComments = (key) => {
+        if (!scope)
+            return community.requireAccount?.();
+        if (!key || !publicFeed) {
+            alert('This post is not synced yet.');
+            return;
+        }
+        showComments(key, scope, remoteSource(key, scope));
+    };
+}

@@ -293,170 +293,7 @@ export function pp632Discarded() {
     v624transition();
     v624name();
   };
-  q.querySelector<HTMLElement>('[data-cancel]')!.onclickview(r: SavedReview) {
-  let t = document.createElement('template');
-  t.innerHTML = written(r);
-  return esc(t.content.textContent.replace(/\s+/g, ' ').trim());
-}
-
-export function writtenPage() {
-  let x = reviewLibrary.library.find((r) => r.id === navigation.selectedReview),
-    r = reviewLibrary.library.find((r) => r.id === writtenId);
-  if (!x) return sectionPage('Reviews', lib());
-  let full = navigation.page === 'writtenfull' && r;
-  return `<div class="profileview profileScreen"><div class="sectionhead"><button class="profileback" data-writtenback aria-label="Back">${ico('Back')}</button><h2>${full ? 'Written Review' : 'Written Reviews'}</h2></div><h3>${gameTitle(gameKey(x), x.name)}</h3>${
-    full
-      ? `<div class="row"><small>${pp644date(r!.saved)}</small><strong class="scoretile" style="${scoreStyle(score(r!))}">${fmt(score(r!))}</strong></div><div class="written">${written(r!)}</div>${pp679History(r!, true)}${writtenRows(x).length > 1 && !openedWrittenFromList ? `<button class="plain" data-writtenall>All written reviews</button>` : ''}`
-      : writtenRows(x)
-          .map(
-            (r) =>
-              `<article class="reviewentry"><button class="reviewrow writtenRow" data-writtenid="${esc(r.id)}"><strong class="scoretile" style="${scoreStyle(score(r))}">${fmt(score(r))}</strong><span class="reviewtitle"><strong>${pp644date(r.saved)}</strong><small class="writtenPreview">${writtenPreview(r)}</small></span><span>›</span></button>${pp679History(r, false)}</article>`,
-          )
-          .join('') || '<p class="muted">No written reviews yet.</p>'
-  }</div>`;
-}
-
-export function reviewBack() {
-  return `<button class="reviewBack" data-a="reviewback" aria-label="Back" title="Back">${ico('Back')}</button>`;
-}
-
-export function bonusChoiceContent(k: string) {
-  return `<span class="bonusRating ${reviewSession.d.awards[k] ? 'awarded' : ''}">${awarded(reviewSession.d, k, 5)}</span><span class="bonusToggle ${reviewSession.d.awards[k] ? 'checked' : ''}">${reviewSession.d.awards[k] ? '✓' : '+1'}</span>`;
-}
-
-// EXPANDED REVIEW FEATURE: presentation only, shared scoring and persistence.
-export function expDefault() {
-  return readPref<'guided' | 'expanded'>('playprint.reviewLayout', 'guided') === 'expanded';
-}
-
-export function expActive() {
-  return (
-    navigation.page === 'review' &&
-    reviewSession.stage === 'group' &&
-    reviewSession.d.reviewLayout === 'expanded'
-  );
-}
-
-export function expEnable() {
-  reviewSession.d.reviewLayout = 'expanded';
-  reviewSession.d.deep = true;
-  reviewSession.d.expanded = [true, true, true];
-  reviewSession.d.collapsed = [false, false, false];
-  reviewSession.d.detailDefault = true;
-  reviewSession.stage = 'group';
-}
-
-function expFirst() {
-  for (let i = 0; i < 3; i++) {
-    let j = reviewSession.d.details[i].findIndex((v) => v === null);
-    if (j >= 0) return [i, j];
-  }
-  return [2, 5];
-}
-
-export function expToggle(on: boolean) {
-  return `<button class="plain expToggle" data-exp="toggle" aria-label="${on ? 'Guided View' : 'Expanded View'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${on ? '<path d="M4 4l6 6M5 10h5V5M20 20l-6-6m0 5v-5h5"/>' : '<path d="M10 10L4 4m0 5V4h5m5 10 6 6m0-5v5h-5"/>'}</svg></button>`;
-}
-
-export function expPreference() {
-  return `<div class="panel"><h3>Preferred Review Layout</h3><div class="themechoices">${['guided', 'expanded'].map((m) => `<button class="plain ${(expDefault() ? 'expanded' : 'guided') === m ? 'chosen' : ''}" data-exp="pref:${m}">${m === 'guided' ? 'Guided View' : 'Expanded View'}</button>`).join('')}</div></div>`;
-}
-
-function expShort(n: string) {
-  return (
-    {
-      Enjoyment: 'Fun, engagement and satisfaction.',
-      Mechanics: 'Quality of gameplay systems and ideas.',
-      Controls: 'Responsiveness, comfort and intuition.',
-      Challenge: 'Difficulty, balance and challenges.',
-      'Level Design': 'Design and structure of playable spaces.',
-      Progression: 'Advancement, rewards and development.',
-      Depth: 'Meaningful layers and possibilities.',
-      Story: 'Narrative quality and storytelling.',
-      Characters: 'Personalities and development.',
-      Worldbuilding: 'Setting, lore and environmental detail.',
-      Variety: 'Different experiences without repetition.',
-      Replayability: 'Reward and enjoyment of revisiting.',
-      Visuals: 'Graphics, lighting and visual effects.',
-      'Art Direction': 'Artistic identity and consistency.',
-      Music: 'Quality and effectiveness of the soundtrack.',
-      'Sound Design': 'Effects, ambience and voice acting.',
-      Performance: 'Stability, frame rate and optimization.',
-      'Menus & UI': 'Menus, navigation and information.',
-    }[n] || descriptions[n]
-  );
-}
-
-function expRow(i: number, j: number) {
-  let n = groups[i].items[j],
-    k = `d${i}:${j}`,
-    v = val(k),
-    max = calc(reviewSession.d).groups[i].parts.find((p) => p.j === j)?.max ?? 0;
-  return `<div class="expQuestion" id="expQ${i}_${j}"><strong>${esc(n)}</strong><div class="expDesc" title="${esc(descriptions[n])}">${esc(expShort(n))}</div><div class="ratings expRatings">${colors.map((c, r) => `<button class="rating ${v === r ? 'selected' : ''} ${v !== null && v !== r ? 'expFaded' : ''}" data-exp="rate:${i}:${j}:${r}" aria-pressed="${v === r}" style="--ratingColor:${c};background:${c};color:${r === 3 || r === 4 ? '#161616' : 'white'}">${r}</button>`).join('')}</div><div class="row"><button class="plain expNA ${v === 'NA' ? 'excluded' : ''}" data-exp="rate:${i}:${j}:NA" aria-pressed="${v === 'NA'}">${v === 'NA' ? '✓ ' : ''}Not relevant / No opinion</button><small class="muted">${v === 'NA' ? 'Redistributed' : `Worth ${fmt(max)} points`}</small></div></div>`;
-}
-
-export function expView() {
-  return `<div class="expView"><div class="row expControls">${reviewBack()}<button class="tag" data-exp="default">${expDefault() ? 'Default layout ✓' : 'Make default'}</button></div>${groups.map((q, i) => `<section class="expSection" id="expGroup${i}" style="--groupColor:${q.color}"><header class="expHeader"><h2>${q.name}</h2><div class="bars">${q.items.map((n, j) => `<button class="bubble namedbubble ${val(`d${i}:${j}`) === 'NA' ? 'na' : num(val(`d${i}:${j}`)) ? 'done' : ''}" data-exp="jump:${i}:${j}" title="${esc(n)}"><span>${esc(n)}</span></button>`).join('')}</div></header>${q.items.map((_, j) => expRow(i, j)).join('')}</section>`).join('')}<button class="primary" data-exp="finish"  >Continue to Bonus Points</button><p class="muted">${complete() ? 'All questions completed.' : 'Rate or exclude every question to continue.'}</p></div>`;
-}
-
-function expMeasure() {
-  let el = root.querySelector<HTMLElement>('.expView'),
-    dash = root.querySelector<HTMLElement>('.stickyScore:has(#bars)');
-  if (!el || !dash) return;
-  let h = Math.ceil(dash.getBoundingClientRect().height);
-  el.style.setProperty('--expTop', h + 'px');
-  let sections = [...el.querySelectorAll<HTMLElement>('.expSection')];
-  let active = 0;
-  sections.forEach((x, i) => {
-    if (x.getBoundingClientRect().top <= h + 8) active = i;
-  });
-  reviewSession.g = active;
-  root.querySelectorAll<HTMLElement>('[data-primaryjump]').forEach((b, i) => {
-    if (i === reviewSession.g) b.setAttribute('aria-current', 'step');
-    else b.removeAttribute('aria-current');
-  });
-  root
-    .querySelector<HTMLElement>('.activeCategoryOutline')
-    ?.style.setProperty('--active-index', String(reviewSession.g));
-}
-
-export function expJump(i: number, j?: number) {
-  let el = document.getElementById(j === undefined ? 'expGroup' + i : `expQ${i}_${j}`);
-  if (!el) return;
-  let h = root.querySelector<HTMLElement>('.stickyScore')?.offsetHeight || 0;
-  let extra =
-    j === undefined
-      ? 0
-      : el.closest<HTMLElement>('.expSection')!.querySelector<HTMLElement>('.expHeader')!.offsetHeight;
-  window.scrollTo({
-    top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - h - extra - 8),
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-  });
-}
-
-export function pp639Choose() {
-  let q = v61dialog(
-    '<h3>How deep do you want to go?</h3><p>Choose how you would like to review this game.</p><button data-kind="quick">Quick Review</button><button data-kind="detail">Detailed Review</button>',
-  );
-  q.classList.add('ppPopup', 'pp6310choose');
-  q.onclick = (e) => {
-    let kind = (e.target as HTMLElement).closest<HTMLElement>('[data-kind]')?.dataset.kind;
-    if (!kind) return;
-    q.close();
-    reviewSession.d.reviewLayout = 'guided';
-    if (kind === 'detail') {
-      reviewSession.d.deep = true;
-      reviewSession.d.expanded = [true, true, true];
-      reviewSession.d.collapsed = [false, false, false];
-      reviewSession.d.detailDefault = true;
-      reviewSession.stage = 'group';
-      reviewSession.g = 0;
-      if (expDefault()) expEnable();
-    }
-    reviewSession.settings = readPref('playprint.askWeights', false);
-    sync('main');
-  };
-  q.a = () => q.close();
+  q.querySelector<HTMLElement>('[data-cancel]')!.onclick = () => q.close();
 }
 
 export function savedReviewPage() {
@@ -531,239 +368,7 @@ export function lib() {
     .map(([v, t]) => `<option value="${v}" ${reviewLibrary.sort === v ? 'selected' : ''}>${t}</option>`)
     .join(
       '',
-    )}</select></span></div>${a.map((x, i) => `<article class="reviewentry"><button class="reviewrow" data-expandreview="${esc(x.id)}" aria-label="Open review">${reviewLibrary.sort === 'score' || reviewLibrary.sort === 'low' ? `<span class="reviewRank">${i + 1}</span>` : ''}<span class="reviewcover">${pp654Cover(gameKey(x), x.name)}</span><span class="reviewtitle"><strong>${gameTitle(gameKey(x), x.name)} ${favorites.some((f) => f.toLowerCase() === x.name.toLowerCase()) ? '<span style="color:#d85b78">♥</span>' : ''}</strong><small>${pp644date(x.saved)}</small></span><span class="reviewscore"><span class="scoretile" style="${scoreStyle(score(x))}">${fmt(score(x))}</span></span><strong class="tierletter" style="color:${{ S: '#d6a72b', A: '#58a64c', B: '#b19a29', C: '#d28a38', D: '#d05c43', F: '#c84242', 'N/A': 'inherit' }[tier(score(x))] || 'inherit'}">${tier(score(x))}</strong><span>›</span></button>${pp679History(x)}${expandedReviews.has(x.id) ? `<div class="written">${written(x)}</div>${reviewDet
-    matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260,
-  );
-}
-
-export function refreshMini() {
-  let e = root.querySelector<HTMLElement>('#miniProgress');
-  if (e) e.innerHTML = miniProgress();
-}
-
-export function arrival(id: string | number) {
-  let el = [...root.querySelectorAll<HTMLElement>('[data-expandreview]')]
-    .find((e) => e.dataset.expandreview === id)
-    ?.closest<HTMLElement>('.reviewentry');
-  if (!el) return;
-  let reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let max = document.documentElement.scrollHeight - innerHeight;
-  window.scrollTo(0, max);
-  let start = window.scrollY,
-    target = Math.max(
-      0,
-      Math.min(max, el.getBoundingClientRect().top + start - innerHeight / 2 + el.offsetHeight / 2),
-    ),
-    cancel = false;
-  let stop = () => (cancel = true);
-  window.addEventListener('touchstart', stop, { once: true, passive: true });
-  window.addEventListener('wheel', stop, { once: true, passive: true });
-  let t0 = performance.now();
-  function tick(t: number) {
-    if (cancel || !el!.isConnected) {
-      cleanup();
-      return;
-    }
-    let f = reduce ? 1 : Math.min(1, (t - t0) / 1400);
-    window.scrollTo(0, start + (target - start) * (1 - (1 - f) ** 3));
-    if (f < 1) requestAnimationFrame(tick);
-    else {
-      cleanup();
-      el!.classList.add('arrivalGlow');
-      setTimeout(() => el!.classList.remove('arrivalGlow'), 1800);
-    }
-  }
-  function cleanup() {
-    window.removeEventListener('touchstart', stop);
-    window.removeEventListener('wheel', stop);
-  }
-  requestAnimationFrame(tick);
-}
-
-export function refreshTools() {
-  let ed = root.querySelector<HTMLElement>('#richEditor');
-  if (!ed || !ed.contains(getSelection()?.anchorNode!)) return;
-  root.querySelectorAll<HTMLElement>('[data-format]').forEach((b) => {
-    let c = b.dataset.format;
-    if (['bold', 'italic', 'underline', 'insertUnorderedList'].includes(c!)) {
-      let active = document.queryCommandState(c!);
-      b.classList.toggle('toolactive', active);
-      b.setAttribute('aria-pressed', String(active));
-    }
-  });
-}
-
-function selectHistory(i: number) {
-  let old = reviewLibrary.library.find((r) => r.id === navigation.selectedReview);
-  if (!old) return;
-  let h = pp632History(old),
-    x = h[i];
-  if (!x || x.id === navigation.selectedReview) return;
-  let direction = i > h.indexOf(old) ? 1 : -1;
-  navigation.selectedReview = x.id;
-  let m = root.querySelector<HTMLElement>('#historyMarker'),
-    line = root.querySelector<HTMLElement>('#pp632line'),
-    px = 35 + (i * 260) / (h.length - 1),
-    py = 110 - (score(x)! * 100) / 102;
-  if (m) {
-    let dx = +m.getAttribute('cx')! - px,
-      dy = +m.getAttribute('cy')! - py;
-    m.setAttribute('cx', String(px));
-    m.setAttribute('cy', String(py));
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      m.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'translate(0,0)' }], {
-        duration: 180,
-      });
-    line!.setAttribute('x1', String(px));
-    line!.setAttribute('x2', String(px));
-  }
-  let date = pp644date(x.saved);
-  for (let id of ['pp632navdate']) root.querySelector<HTMLElement>('#' + id)!.textContent = date;
-  root.querySelector<HTMLElement>('#pp632number')!.textContent = `Review ${i + 1} of ${h.length}`;
-  for (let id of ['pp632navscore']) {
-    let el = root.querySelector<HTMLElement>('#' + id);
-    el!.textContent = fmt(score(x));
-    el!.style.cssText = scoreStyle(score(x));
-  }
-  root.querySelector<HTMLButtonElement>('[data-pp632step="-1"]')!.disabled = i === 0;
-  root.querySelector<HTMLButtonElement>('[data-pp632step="1"]')!.disabled = i === h.length - 1;
-  root.querySelector<HTMLElement>('#historySocial')!.innerHTML = pp679History(x, true);
-  root.querySelector<HTMLElement>('#historyDetails')!.innerHTML = reviewDetails(x);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    root.querySelector<HTMLElement>('#pp632body')!.animate(
-      [
-        { transform: `translateX(${direction * 22}px)`, opacity: 0.3 },
-        { transform: 'translateX(0)', opacity: 1 },
-      ],
-      { duration: 200, easing: 'ease-out' },
-    );
-}
-
-function graphPick(e: MouseEvent, svg: SVGSVGElement) {
-  let x = reviewLibrary.library.find((r) => r.id === navigation.selectedReview);
-  if (!x) return;
-  let n = reviewLibrary.library.filter((r) => gameKey(r) === gameKey(x)).length;
-  let p = svg.createSVGPoint();
-  p.x = e.clientX;
-  p.y = e.clientY;
-  let q = p.matrixTransform(svg.getScreenCTM()!.inverse());
-  selectHistory(Math.max(0, Math.min(n - 1, Math.round(((q.x - 35) / 260) * (n - 1)))));
-}
-
-export function stickyQuestions() {
-  if (expActive()) return '';
-  if (reviewSession.stage !== 'group') return '';
-  return `${
-    detailView()
-      ? `<div class="bars">${groups[reviewSession.g].items
-          .map((n, i) => {
-            let v = reviewSession.d.details[reviewSession.g][i];
-            return `<button class="bubble namedbubble ${v === 'NA' ? 'na' : num(v) ? 'done' : ''}" data-j="${i}" title="${n}" aria-label="${n}" style="outline:${i === reviewSession.d.cursor[reviewSession.g] ? '2px solid currentColor' : 'none'}"><span>${n}</span></button>`;
-          })
-          .join('')}</div>`
-      : ''
-  }`;
-}
-
-// Scoring renderer: preserve persistent dashboard elements.
-export function renderScoring(markup: string) {
-  let t = document.createElement('template');
-  t.innerHTML = markup;
-  let old = root.querySelector<HTMLElement>('.stickyScore:has(#bars)'),
-    fresh = t.content.querySelector<HTMLElement>('.stickyScore:has(#bars)');
-  if (!old || !fresh) {
-    root.replaceChildren(t.content);
-    return;
-  }
-  let oldBars = old.querySelector<HTMLElement>('#bars'),
-    newBars = fresh.querySelector<HTMLElement>('#bars');
-  if (
-    newBars!.querySelectorAll<HTMLElement>('.primaryJump').length > 0 &&
-    oldBars!.querySelectorAll<HTMLElement>('.primaryJump').length ===
-      newBars!.querySelectorAll<HTMLElement>('.primaryJump').length
-  ) {
-    oldBars!
-      .querySelectorAll<HTMLElement>('.collapseMotion')
-      .forEach((e) => e.classList.remove('collapseMotion'));
-    let os = oldBars!.querySelectorAll<HTMLElement>('.primaryJump'),
-      ns = newBars!.querySelectorAll<HTMLElement>('.primaryJump');
-    os.forEach((el, i) => {
-      let n = ns[i];
-      if (n.hasAttribute('aria-current')) el.setAttribute('aria-current', 'step');
-      else el.removeAttribute('aria-current');
-      el.querySelector<HTMLElement>('.expandedPoints')!.textContent =
-        n.querySelector<HTMLElement>('.expandedPoints')!.textContent;
-      let p = el.querySelector<HTMLElement>('.compactPoints'),
-        target = +n.querySelector<HTMLElement>('.compactPoints')!.dataset.earned!;
-      let from = +p!.textContent || 0;
-      p!.dataset.earned = String(target);
-      let start = performance.now();
-      function tick(now: number) {
-        if (!p!.isConnected || +p!.dataset.earned! !== target) return;
-        let f = Math.min(1, (now - start) / 220);
-        p!.textContent = String(Math.round(from + (target - from) * f));
-        if (f < 1) requestAnimationFrame(tick);
-      }
-      requestAnimationFrame(tick);
-      el.querySelector<HTMLElement>('.fill')!.style.width =
-        n.querySelector<HTMLElement>('.fill')!.style.width;
-    });
-  } else oldBars!.replaceChildren(...newBars!.childNodes);
-  let ob = old.querySelector<HTMLElement>('.bars:has(.namedbubble)'),
-    nb = fresh.querySelector<HTMLElement>('.bars:has(.namedbubble)');
-  if (
-    ob &&
-    nb &&
-    (ob.firstElementChild as HTMLElement | null)?.title ===
-      (nb.firstElementChild as HTMLElement | null)?.title
-  ) {
-    [...ob.children].forEach((e, i) => {
-      let n = nb.children[i];
-      e.className = n.className;
-      (e as HTMLElement).style.outline = (n as HTMLElement).style.outline;
-    });
-  } else {
-    ob?.remove();
-    if (nb) old.append(nb);
-  }
-  let oldDock = old.querySelector<HTMLElement>('.expToggleDock'),
-    dock = fresh.querySelector<HTMLElement>('.expToggleDock');
-  if (!dock) oldDock?.remove();
-  else if (!oldDock) old.append(dock);
-  old.querySelector<HTMLElement>('#score')!.textContent =
-    fresh.querySelector<HTMLElement>('#score')!.textContent;
-  let before = [...t.content.childNodes];
-  let idx = before.indexOf(fresh);
-  let prior = [...root.childNodes];
-  prior.forEach((n) => {
-    if (n !== old) n.remove();
-  });
-  before.slice(0, idx).forEach((n) => root.insertBefore(n, old));
-  before.slice(idx + 1).forEach((n) => root.append(n));
-}
-
-function writtenRows(x: SavedReview) {
-  return reviewLibrary.library
-    .filter(
-      (r) =>
-        gameKey(r) === gameKey(x) &&
-        (() => {
-          let t = document.createElement('template');
-          t.innerHTML = written(r);
-          return !!t.content.textContent.trim();
-        })(),
-    )
-    .sort((a, b) => b.saved - a.saved);
-}
-
-let writtenScroll = 0;
-
-let writtenListScroll = 0;
-
-let writtenId: string | null = null;
-let openedWrittenFromList = false;
-
-function writtenPreails(x)}` : ''}</article>`).join('') || '<p class="muted">No reviews yet.</p>'}${btn('new', 'Review a game', 'primary')}</div>`;
+    )}</select></span></div>${a.map((x, i) => `<article class="reviewentry"><button class="reviewrow" data-expandreview="${esc(x.id)}" aria-label="Open review">${reviewLibrary.sort === 'score' || reviewLibrary.sort === 'low' ? `<span class="reviewRank">${i + 1}</span>` : ''}<span class="reviewcover">${pp654Cover(gameKey(x), x.name)}</span><span class="reviewtitle"><strong>${gameTitle(gameKey(x), x.name)} ${favorites.some((f) => f.toLowerCase() === x.name.toLowerCase()) ? '<span style="color:#d85b78">♥</span>' : ''}</strong><small>${pp644date(x.saved)}</small></span><span class="reviewscore"><span class="scoretile" style="${scoreStyle(score(x))}">${fmt(score(x))}</span></span><strong class="tierletter" style="color:${{ S: '#d6a72b', A: '#58a64c', B: '#b19a29', C: '#d28a38', D: '#d05c43', F: '#c84242', 'N/A': 'inherit' }[tier(score(x))] || 'inherit'}">${tier(score(x))}</strong><span>›</span></button>${pp679History(x)}${expandedReviews.has(x.id) ? `<div class="written">${written(x)}</div>${reviewDetails(x)}` : ''}</article>`).join('') || '<p class="muted">No reviews yet.</p>'}${btn('new', 'Review a game', 'primary')}</div>`;
 }
 
 export function pointLabels() {
@@ -1004,7 +609,402 @@ export function commitOverall(rect: DOMRect, fn: () => void) {
     () => {
       reviewSession.busy = false;
       fn();
-    },ddEventListener('cancel', () => {
+    },
+    matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260,
+  );
+}
+
+export function refreshMini() {
+  let e = root.querySelector<HTMLElement>('#miniProgress');
+  if (e) e.innerHTML = miniProgress();
+}
+
+export function arrival(id: string | number) {
+  let el = [...root.querySelectorAll<HTMLElement>('[data-expandreview]')]
+    .find((e) => e.dataset.expandreview === id)
+    ?.closest<HTMLElement>('.reviewentry');
+  if (!el) return;
+  let reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let max = document.documentElement.scrollHeight - innerHeight;
+  window.scrollTo(0, max);
+  let start = window.scrollY,
+    target = Math.max(
+      0,
+      Math.min(max, el.getBoundingClientRect().top + start - innerHeight / 2 + el.offsetHeight / 2),
+    ),
+    cancel = false;
+  let stop = () => (cancel = true);
+  window.addEventListener('touchstart', stop, { once: true, passive: true });
+  window.addEventListener('wheel', stop, { once: true, passive: true });
+  let t0 = performance.now();
+  function tick(t: number) {
+    if (cancel || !el!.isConnected) {
+      cleanup();
+      return;
+    }
+    let f = reduce ? 1 : Math.min(1, (t - t0) / 1400);
+    window.scrollTo(0, start + (target - start) * (1 - (1 - f) ** 3));
+    if (f < 1) requestAnimationFrame(tick);
+    else {
+      cleanup();
+      el!.classList.add('arrivalGlow');
+      setTimeout(() => el!.classList.remove('arrivalGlow'), 1800);
+    }
+  }
+  function cleanup() {
+    window.removeEventListener('touchstart', stop);
+    window.removeEventListener('wheel', stop);
+  }
+  requestAnimationFrame(tick);
+}
+
+export function refreshTools() {
+  let ed = root.querySelector<HTMLElement>('#richEditor');
+  if (!ed || !ed.contains(getSelection()?.anchorNode!)) return;
+  root.querySelectorAll<HTMLElement>('[data-format]').forEach((b) => {
+    let c = b.dataset.format;
+    if (['bold', 'italic', 'underline', 'insertUnorderedList'].includes(c!)) {
+      let active = document.queryCommandState(c!);
+      b.classList.toggle('toolactive', active);
+      b.setAttribute('aria-pressed', String(active));
+    }
+  });
+}
+
+function selectHistory(i: number) {
+  let old = reviewLibrary.library.find((r) => r.id === navigation.selectedReview);
+  if (!old) return;
+  let h = pp632History(old),
+    x = h[i];
+  if (!x || x.id === navigation.selectedReview) return;
+  let direction = i > h.indexOf(old) ? 1 : -1;
+  navigation.selectedReview = x.id;
+  let m = root.querySelector<HTMLElement>('#historyMarker'),
+    line = root.querySelector<HTMLElement>('#pp632line'),
+    px = 35 + (i * 260) / (h.length - 1),
+    py = 110 - (score(x)! * 100) / 102;
+  if (m) {
+    let dx = +m.getAttribute('cx')! - px,
+      dy = +m.getAttribute('cy')! - py;
+    m.setAttribute('cx', String(px));
+    m.setAttribute('cy', String(py));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      m.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'translate(0,0)' }], {
+        duration: 180,
+      });
+    line!.setAttribute('x1', String(px));
+    line!.setAttribute('x2', String(px));
+  }
+  let date = pp644date(x.saved);
+  for (let id of ['pp632navdate']) root.querySelector<HTMLElement>('#' + id)!.textContent = date;
+  root.querySelector<HTMLElement>('#pp632number')!.textContent = `Review ${i + 1} of ${h.length}`;
+  for (let id of ['pp632navscore']) {
+    let el = root.querySelector<HTMLElement>('#' + id);
+    el!.textContent = fmt(score(x));
+    el!.style.cssText = scoreStyle(score(x));
+  }
+  root.querySelector<HTMLButtonElement>('[data-pp632step="-1"]')!.disabled = i === 0;
+  root.querySelector<HTMLButtonElement>('[data-pp632step="1"]')!.disabled = i === h.length - 1;
+  root.querySelector<HTMLElement>('#historySocial')!.innerHTML = pp679History(x, true);
+  root.querySelector<HTMLElement>('#historyDetails')!.innerHTML = reviewDetails(x);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    root.querySelector<HTMLElement>('#pp632body')!.animate(
+      [
+        { transform: `translateX(${direction * 22}px)`, opacity: 0.3 },
+        { transform: 'translateX(0)', opacity: 1 },
+      ],
+      { duration: 200, easing: 'ease-out' },
+    );
+}
+
+function graphPick(e: MouseEvent, svg: SVGSVGElement) {
+  let x = reviewLibrary.library.find((r) => r.id === navigation.selectedReview);
+  if (!x) return;
+  let n = reviewLibrary.library.filter((r) => gameKey(r) === gameKey(x)).length;
+  let p = svg.createSVGPoint();
+  p.x = e.clientX;
+  p.y = e.clientY;
+  let q = p.matrixTransform(svg.getScreenCTM()!.inverse());
+  selectHistory(Math.max(0, Math.min(n - 1, Math.round(((q.x - 35) / 260) * (n - 1)))));
+}
+
+export function stickyQuestions() {
+  if (expActive()) return '';
+  if (reviewSession.stage !== 'group') return '';
+  return `${
+    detailView()
+      ? `<div class="bars">${groups[reviewSession.g].items
+          .map((n, i) => {
+            let v = reviewSession.d.details[reviewSession.g][i];
+            return `<button class="bubble namedbubble ${v === 'NA' ? 'na' : num(v) ? 'done' : ''}" data-j="${i}" title="${n}" aria-label="${n}" style="outline:${i === reviewSession.d.cursor[reviewSession.g] ? '2px solid currentColor' : 'none'}"><span>${n}</span></button>`;
+          })
+          .join('')}</div>`
+      : ''
+  }`;
+}
+
+// Scoring renderer: preserve persistent dashboard elements.
+export function renderScoring(markup: string) {
+  let t = document.createElement('template');
+  t.innerHTML = markup;
+  let old = root.querySelector<HTMLElement>('.stickyScore:has(#bars)'),
+    fresh = t.content.querySelector<HTMLElement>('.stickyScore:has(#bars)');
+  if (!old || !fresh) {
+    root.replaceChildren(t.content);
+    return;
+  }
+  let oldBars = old.querySelector<HTMLElement>('#bars'),
+    newBars = fresh.querySelector<HTMLElement>('#bars');
+  if (
+    newBars!.querySelectorAll<HTMLElement>('.primaryJump').length > 0 &&
+    oldBars!.querySelectorAll<HTMLElement>('.primaryJump').length ===
+      newBars!.querySelectorAll<HTMLElement>('.primaryJump').length
+  ) {
+    oldBars!
+      .querySelectorAll<HTMLElement>('.collapseMotion')
+      .forEach((e) => e.classList.remove('collapseMotion'));
+    let os = oldBars!.querySelectorAll<HTMLElement>('.primaryJump'),
+      ns = newBars!.querySelectorAll<HTMLElement>('.primaryJump');
+    os.forEach((el, i) => {
+      let n = ns[i];
+      if (n.hasAttribute('aria-current')) el.setAttribute('aria-current', 'step');
+      else el.removeAttribute('aria-current');
+      el.querySelector<HTMLElement>('.expandedPoints')!.textContent =
+        n.querySelector<HTMLElement>('.expandedPoints')!.textContent;
+      let p = el.querySelector<HTMLElement>('.compactPoints'),
+        target = +n.querySelector<HTMLElement>('.compactPoints')!.dataset.earned!;
+      let from = +p!.textContent || 0;
+      p!.dataset.earned = String(target);
+      let start = performance.now();
+      function tick(now: number) {
+        if (!p!.isConnected || +p!.dataset.earned! !== target) return;
+        let f = Math.min(1, (now - start) / 220);
+        p!.textContent = String(Math.round(from + (target - from) * f));
+        if (f < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+      el.querySelector<HTMLElement>('.fill')!.style.width =
+        n.querySelector<HTMLElement>('.fill')!.style.width;
+    });
+  } else oldBars!.replaceChildren(...newBars!.childNodes);
+  let ob = old.querySelector<HTMLElement>('.bars:has(.namedbubble)'),
+    nb = fresh.querySelector<HTMLElement>('.bars:has(.namedbubble)');
+  if (
+    ob &&
+    nb &&
+    (ob.firstElementChild as HTMLElement | null)?.title ===
+      (nb.firstElementChild as HTMLElement | null)?.title
+  ) {
+    [...ob.children].forEach((e, i) => {
+      let n = nb.children[i];
+      e.className = n.className;
+      (e as HTMLElement).style.outline = (n as HTMLElement).style.outline;
+    });
+  } else {
+    ob?.remove();
+    if (nb) old.append(nb);
+  }
+  let oldDock = old.querySelector<HTMLElement>('.expToggleDock'),
+    dock = fresh.querySelector<HTMLElement>('.expToggleDock');
+  if (!dock) oldDock?.remove();
+  else if (!oldDock) old.append(dock);
+  old.querySelector<HTMLElement>('#score')!.textContent =
+    fresh.querySelector<HTMLElement>('#score')!.textContent;
+  let before = [...t.content.childNodes];
+  let idx = before.indexOf(fresh);
+  let prior = [...root.childNodes];
+  prior.forEach((n) => {
+    if (n !== old) n.remove();
+  });
+  before.slice(0, idx).forEach((n) => root.insertBefore(n, old));
+  before.slice(idx + 1).forEach((n) => root.append(n));
+}
+
+function writtenRows(x: SavedReview) {
+  return reviewLibrary.library
+    .filter(
+      (r) =>
+        gameKey(r) === gameKey(x) &&
+        (() => {
+          let t = document.createElement('template');
+          t.innerHTML = written(r);
+          return !!t.content.textContent.trim();
+        })(),
+    )
+    .sort((a, b) => b.saved - a.saved);
+}
+
+let writtenScroll = 0;
+
+let writtenListScroll = 0;
+
+let writtenId: string | null = null;
+let openedWrittenFromList = false;
+
+function writtenPreview(r: SavedReview) {
+  let t = document.createElement('template');
+  t.innerHTML = written(r);
+  return esc(t.content.textContent.replace(/\s+/g, ' ').trim());
+}
+
+export function writtenPage() {
+  let x = reviewLibrary.library.find((r) => r.id === navigation.selectedReview),
+    r = reviewLibrary.library.find((r) => r.id === writtenId);
+  if (!x) return sectionPage('Reviews', lib());
+  let full = navigation.page === 'writtenfull' && r;
+  return `<div class="profileview profileScreen"><div class="sectionhead"><button class="profileback" data-writtenback aria-label="Back">${ico('Back')}</button><h2>${full ? 'Written Review' : 'Written Reviews'}</h2></div><h3>${gameTitle(gameKey(x), x.name)}</h3>${
+    full
+      ? `<div class="row"><small>${pp644date(r!.saved)}</small><strong class="scoretile" style="${scoreStyle(score(r!))}">${fmt(score(r!))}</strong></div><div class="written">${written(r!)}</div>${pp679History(r!, true)}${writtenRows(x).length > 1 && !openedWrittenFromList ? `<button class="plain" data-writtenall>All written reviews</button>` : ''}`
+      : writtenRows(x)
+          .map(
+            (r) =>
+              `<article class="reviewentry"><button class="reviewrow writtenRow" data-writtenid="${esc(r.id)}"><strong class="scoretile" style="${scoreStyle(score(r))}">${fmt(score(r))}</strong><span class="reviewtitle"><strong>${pp644date(r.saved)}</strong><small class="writtenPreview">${writtenPreview(r)}</small></span><span>›</span></button>${pp679History(r, false)}</article>`,
+          )
+          .join('') || '<p class="muted">No written reviews yet.</p>'
+  }</div>`;
+}
+
+export function reviewBack() {
+  return `<button class="reviewBack" data-a="reviewback" aria-label="Back" title="Back">${ico('Back')}</button>`;
+}
+
+export function bonusChoiceContent(k: string) {
+  return `<span class="bonusRating ${reviewSession.d.awards[k] ? 'awarded' : ''}">${awarded(reviewSession.d, k, 5)}</span><span class="bonusToggle ${reviewSession.d.awards[k] ? 'checked' : ''}">${reviewSession.d.awards[k] ? '✓' : '+1'}</span>`;
+}
+
+// EXPANDED REVIEW FEATURE: presentation only, shared scoring and persistence.
+export function expDefault() {
+  return readPref<'guided' | 'expanded'>('playprint.reviewLayout', 'guided') === 'expanded';
+}
+
+export function expActive() {
+  return (
+    navigation.page === 'review' &&
+    reviewSession.stage === 'group' &&
+    reviewSession.d.reviewLayout === 'expanded'
+  );
+}
+
+export function expEnable() {
+  reviewSession.d.reviewLayout = 'expanded';
+  reviewSession.d.deep = true;
+  reviewSession.d.expanded = [true, true, true];
+  reviewSession.d.collapsed = [false, false, false];
+  reviewSession.d.detailDefault = true;
+  reviewSession.stage = 'group';
+}
+
+function expFirst() {
+  for (let i = 0; i < 3; i++) {
+    let j = reviewSession.d.details[i].findIndex((v) => v === null);
+    if (j >= 0) return [i, j];
+  }
+  return [2, 5];
+}
+
+export function expToggle(on: boolean) {
+  return `<button class="plain expToggle" data-exp="toggle" aria-label="${on ? 'Guided View' : 'Expanded View'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${on ? '<path d="M4 4l6 6M5 10h5V5M20 20l-6-6m0 5v-5h5"/>' : '<path d="M10 10L4 4m0 5V4h5m5 10 6 6m0-5v5h-5"/>'}</svg></button>`;
+}
+
+export function expPreference() {
+  return `<div class="panel"><h3>Preferred Review Layout</h3><div class="themechoices">${['guided', 'expanded'].map((m) => `<button class="plain ${(expDefault() ? 'expanded' : 'guided') === m ? 'chosen' : ''}" data-exp="pref:${m}">${m === 'guided' ? 'Guided View' : 'Expanded View'}</button>`).join('')}</div></div>`;
+}
+
+function expShort(n: string) {
+  return (
+    {
+      Enjoyment: 'Fun, engagement and satisfaction.',
+      Mechanics: 'Quality of gameplay systems and ideas.',
+      Controls: 'Responsiveness, comfort and intuition.',
+      Challenge: 'Difficulty, balance and challenges.',
+      'Level Design': 'Design and structure of playable spaces.',
+      Progression: 'Advancement, rewards and development.',
+      Depth: 'Meaningful layers and possibilities.',
+      Story: 'Narrative quality and storytelling.',
+      Characters: 'Personalities and development.',
+      Worldbuilding: 'Setting, lore and environmental detail.',
+      Variety: 'Different experiences without repetition.',
+      Replayability: 'Reward and enjoyment of revisiting.',
+      Visuals: 'Graphics, lighting and visual effects.',
+      'Art Direction': 'Artistic identity and consistency.',
+      Music: 'Quality and effectiveness of the soundtrack.',
+      'Sound Design': 'Effects, ambience and voice acting.',
+      Performance: 'Stability, frame rate and optimization.',
+      'Menus & UI': 'Menus, navigation and information.',
+    }[n] || descriptions[n]
+  );
+}
+
+function expRow(i: number, j: number) {
+  let n = groups[i].items[j],
+    k = `d${i}:${j}`,
+    v = val(k),
+    max = calc(reviewSession.d).groups[i].parts.find((p) => p.j === j)?.max ?? 0;
+  return `<div class="expQuestion" id="expQ${i}_${j}"><strong>${esc(n)}</strong><div class="expDesc" title="${esc(descriptions[n])}">${esc(expShort(n))}</div><div class="ratings expRatings">${colors.map((c, r) => `<button class="rating ${v === r ? 'selected' : ''} ${v !== null && v !== r ? 'expFaded' : ''}" data-exp="rate:${i}:${j}:${r}" aria-pressed="${v === r}" style="--ratingColor:${c};background:${c};color:${r === 3 || r === 4 ? '#161616' : 'white'}">${r}</button>`).join('')}</div><div class="row"><button class="plain expNA ${v === 'NA' ? 'excluded' : ''}" data-exp="rate:${i}:${j}:NA" aria-pressed="${v === 'NA'}">${v === 'NA' ? '✓ ' : ''}Not relevant / No opinion</button><small class="muted">${v === 'NA' ? 'Redistributed' : `Worth ${fmt(max)} points`}</small></div></div>`;
+}
+
+export function expView() {
+  return `<div class="expView"><div class="row expControls">${reviewBack()}<button class="tag" data-exp="default">${expDefault() ? 'Default layout ✓' : 'Make default'}</button></div>${groups.map((q, i) => `<section class="expSection" id="expGroup${i}" style="--groupColor:${q.color}"><header class="expHeader"><h2>${q.name}</h2><div class="bars">${q.items.map((n, j) => `<button class="bubble namedbubble ${val(`d${i}:${j}`) === 'NA' ? 'na' : num(val(`d${i}:${j}`)) ? 'done' : ''}" data-exp="jump:${i}:${j}" title="${esc(n)}"><span>${esc(n)}</span></button>`).join('')}</div></header>${q.items.map((_, j) => expRow(i, j)).join('')}</section>`).join('')}<button class="primary" data-exp="finish"  >Continue to Bonus Points</button><p class="muted">${complete() ? 'All questions completed.' : 'Rate or exclude every question to continue.'}</p></div>`;
+}
+
+function expMeasure() {
+  let el = root.querySelector<HTMLElement>('.expView'),
+    dash = root.querySelector<HTMLElement>('.stickyScore:has(#bars)');
+  if (!el || !dash) return;
+  let h = Math.ceil(dash.getBoundingClientRect().height);
+  el.style.setProperty('--expTop', h + 'px');
+  let sections = [...el.querySelectorAll<HTMLElement>('.expSection')];
+  let active = 0;
+  sections.forEach((x, i) => {
+    if (x.getBoundingClientRect().top <= h + 8) active = i;
+  });
+  reviewSession.g = active;
+  root.querySelectorAll<HTMLElement>('[data-primaryjump]').forEach((b, i) => {
+    if (i === reviewSession.g) b.setAttribute('aria-current', 'step');
+    else b.removeAttribute('aria-current');
+  });
+  root
+    .querySelector<HTMLElement>('.activeCategoryOutline')
+    ?.style.setProperty('--active-index', String(reviewSession.g));
+}
+
+export function expJump(i: number, j?: number) {
+  let el = document.getElementById(j === undefined ? 'expGroup' + i : `expQ${i}_${j}`);
+  if (!el) return;
+  let h = root.querySelector<HTMLElement>('.stickyScore')?.offsetHeight || 0;
+  let extra =
+    j === undefined
+      ? 0
+      : el.closest<HTMLElement>('.expSection')!.querySelector<HTMLElement>('.expHeader')!.offsetHeight;
+  window.scrollTo({
+    top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - h - extra - 8),
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  });
+}
+
+export function pp639Choose() {
+  let q = v61dialog(
+    '<h3>How deep do you want to go?</h3><p>Choose how you would like to review this game.</p><button data-kind="quick">Quick Review</button><button data-kind="detail">Detailed Review</button>',
+  );
+  q.classList.add('ppPopup', 'pp6310choose');
+  q.onclick = (e) => {
+    let kind = (e.target as HTMLElement).closest<HTMLElement>('[data-kind]')?.dataset.kind;
+    if (!kind) return;
+    q.close();
+    reviewSession.d.reviewLayout = 'guided';
+    if (kind === 'detail') {
+      reviewSession.d.deep = true;
+      reviewSession.d.expanded = [true, true, true];
+      reviewSession.d.collapsed = [false, false, false];
+      reviewSession.d.detailDefault = true;
+      reviewSession.stage = 'group';
+      reviewSession.g = 0;
+      if (expDefault()) expEnable();
+    }
+    reviewSession.settings = readPref('playprint.askWeights', false);
+    sync('main');
+  };
+  q.addEventListener('cancel', () => {
     reviewSession.d.reviewLayout = 'guided';
     sync();
   });

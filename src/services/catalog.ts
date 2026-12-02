@@ -1,94 +1,3 @@
-eryResumeAt - Date.now()));
-}
-
-export function queueRecovery<T>(load: () => Promise<T>) {
-  return new Promise<T>((resolve, reject) => {
-    queue.push(() => {
-      load().then(resolve, reject).finally(() => {
-        recoveryActive--;
-        drainRecoveryQueue();
-      });
-    });
-    drainRecoveryQueue();
-  });
-}
-
-async function lookupExact(_numericId: number) {
-  return undefined;
-}
-
-export function recoverGameMetadata(id: string, fallback = id, needPopularity = false): Promise<Game | undefined> {
-  const numericId = igdbId(id);
-  const game = gameFor(id);
-  if (numericId === undefined || (game && !needsGameMetadata(game) &&
-      (!needPopularity || game.meta?.igdbRatingCount !== undefined))) return Promise.resolve(game);
-  const existing = recoveryJobs.get(id);
-  if (existing) return existing;
-  const cooldowns = readPref<Record<string, number>>(cooldownKey, {});
-  if (Date.now() < Math.max(retryAfter.get(id) || 0, cooldowns[id] || 0)) return Promise.resolve(game);
-
-  const job = (async () => {
-    try {
-      const recovered = await lookupExact(numericId);
-      if (recovered) {
-        const current = gameFor(id);
-        const base = current
-          ? { ...current, exactOnly: current.exactOnly || !validTitle(current.name, id) ||
-              !eligibleRelease(current.meta?.label || '', current.name) }
-          : { id, name: fallback, exactOnly: true };
-        const merged = mergeGameMetadata(base, recovered);
-        if (current ? JSON.stringify(current) !== JSON.stringify(merged) : validTitle(merged.name, id) ||
-          coverUrl(merged.cover) || Object.values(merged.meta || {}).some(value =>
-            Array.isArray(value) ? value.length > 0 : Boolean(value))) {
-          pp660Register(merged);
-          pp660Save();
-        }
-      }
-      const stored = gameFor(id);
-      if (!stored || needsGameMetadata(stored) || (needPopularity && stored.meta?.igdbRatingCount === undefined)) {
-        const until = Date.now() + day;
-        retryAfter.set(id, until);
-        const active = Object.entries(readPref<Record<string, number>>(cooldownKey, {}))
-          .filter(([, expiry]) => expiry > Date.now());
-        writePref(cooldownKey, { ...Object.fromEntries(active), [id]: until });
-      }
-      return stored;
-    } catch {
-      retryAfter.set(id, Date.now() + 5 * 60 * 1000);
-      return gameFor(id);
-    }
-  })().finally(() => recoveryJobs.delete(id));
-  recoveryJobs.set(id, job);
-  return job;
-}
-
-export function recoverSavedGameMetadata() {
-  function visit(value: unknown) {
-    if (typeof value === 'string') {
-      if (igdbId(value) !== undefined) void recoverGameMetadata(value);
-      return;
-    }
-    if (Array.isArray(value)) {
-      value.forEach(visit);
-      return;
-    }
-    if (!value || typeof value !== 'object') return;
-    const record = value as Record<string, unknown>;
-    const id = record.gameId || record.id;
-    if (typeof id === 'string' && igdbId(id) !== undefined) {
-      void recoverGameMetadata(id, typeof record.name === 'string' ? record.name : id);
-    }
-    for (const key of ['games', 'tiers', 'pool', 'list', 'd', 'cover', 'coverId']) {
-      const entry = record[key];
-      if (key === 'tiers' && entry && typeof entry === 'object') Object.values(entry).forEach(visit);
-      else visit(entry);
-    }
-  }
-  for (const key of ['reviews.v1', 'draft.v1', 'activity.v1', 'backlog.v1', 'favorites',
-    'journal.v1', 'journalPins', 'collections.v6', 'tierlists.v6', 'tierDrafts', 'customGames']) {
-    visit(readPref('playprint.' + key, []));
-  }
-}
 import { distinctEdition, eligibleRelease } from '../domain/search.js';
 import { IGDB_CATALOG_KEY, coverUrl, igdbId, mergeCatalogPreferences, mergeGameMetadata, needsGameMetadata, validTitle } from '../domain/game-metadata.js';
 
@@ -318,4 +227,94 @@ function drainRecoveryQueue() {
     recoveryActive++;
     queue.shift()!();
     drainRecoveryQueue();
-  }, Math.max(300, recov
+  }, Math.max(300, recoveryResumeAt - Date.now()));
+}
+
+export function queueRecovery<T>(load: () => Promise<T>) {
+  return new Promise<T>((resolve, reject) => {
+    queue.push(() => {
+      load().then(resolve, reject).finally(() => {
+        recoveryActive--;
+        drainRecoveryQueue();
+      });
+    });
+    drainRecoveryQueue();
+  });
+}
+
+async function lookupExact(_numericId: number) {
+  return undefined;
+}
+
+export function recoverGameMetadata(id: string, fallback = id, needPopularity = false): Promise<Game | undefined> {
+  const numericId = igdbId(id);
+  const game = gameFor(id);
+  if (numericId === undefined || (game && !needsGameMetadata(game) &&
+      (!needPopularity || game.meta?.igdbRatingCount !== undefined))) return Promise.resolve(game);
+  const existing = recoveryJobs.get(id);
+  if (existing) return existing;
+  const cooldowns = readPref<Record<string, number>>(cooldownKey, {});
+  if (Date.now() < Math.max(retryAfter.get(id) || 0, cooldowns[id] || 0)) return Promise.resolve(game);
+
+  const job = (async () => {
+    try {
+      const recovered = await lookupExact(numericId);
+      if (recovered) {
+        const current = gameFor(id);
+        const base = current
+          ? { ...current, exactOnly: current.exactOnly || !validTitle(current.name, id) ||
+              !eligibleRelease(current.meta?.label || '', current.name) }
+          : { id, name: fallback, exactOnly: true };
+        const merged = mergeGameMetadata(base, recovered);
+        if (current ? JSON.stringify(current) !== JSON.stringify(merged) : validTitle(merged.name, id) ||
+          coverUrl(merged.cover) || Object.values(merged.meta || {}).some(value =>
+            Array.isArray(value) ? value.length > 0 : Boolean(value))) {
+          pp660Register(merged);
+          pp660Save();
+        }
+      }
+      const stored = gameFor(id);
+      if (!stored || needsGameMetadata(stored) || (needPopularity && stored.meta?.igdbRatingCount === undefined)) {
+        const until = Date.now() + day;
+        retryAfter.set(id, until);
+        const active = Object.entries(readPref<Record<string, number>>(cooldownKey, {}))
+          .filter(([, expiry]) => expiry > Date.now());
+        writePref(cooldownKey, { ...Object.fromEntries(active), [id]: until });
+      }
+      return stored;
+    } catch {
+      retryAfter.set(id, Date.now() + 5 * 60 * 1000);
+      return gameFor(id);
+    }
+  })().finally(() => recoveryJobs.delete(id));
+  recoveryJobs.set(id, job);
+  return job;
+}
+
+export function recoverSavedGameMetadata() {
+  function visit(value: unknown) {
+    if (typeof value === 'string') {
+      if (igdbId(value) !== undefined) void recoverGameMetadata(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+    const record = value as Record<string, unknown>;
+    const id = record.gameId || record.id;
+    if (typeof id === 'string' && igdbId(id) !== undefined) {
+      void recoverGameMetadata(id, typeof record.name === 'string' ? record.name : id);
+    }
+    for (const key of ['games', 'tiers', 'pool', 'list', 'd', 'cover', 'coverId']) {
+      const entry = record[key];
+      if (key === 'tiers' && entry && typeof entry === 'object') Object.values(entry).forEach(visit);
+      else visit(entry);
+    }
+  }
+  for (const key of ['reviews.v1', 'draft.v1', 'activity.v1', 'backlog.v1', 'favorites',
+    'journal.v1', 'journalPins', 'collections.v6', 'tierlists.v6', 'tierDrafts', 'customGames']) {
+    visit(readPref('playprint.' + key, []));
+  }
+}

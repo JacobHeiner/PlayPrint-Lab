@@ -1,4 +1,230 @@
-l works when local storage is unavailable.
+import type { DocumentData, QueryDocumentSnapshot, Timestamp } from './firebase-types.js';
+import type { PublicPlayerProfile } from '../domain/models.js';
+import { scope } from './auth.js';
+import { publicFeed } from './community-feed.js';
+import { errorCode } from './firebase-types.js';
+import { fs, loadPublicProfile, pp651Avatar } from './profiles.js';
+import { community } from './runtime.js';
+import { navigation } from '../state/navigation.js';
+import { pp656Posts } from '../ui/activity.js';
+import { esc, v61dialog } from '../ui/dom.js';
+import { pp672PostKey } from '../ui/feed.js';
+import { commentIcon } from '../ui/icons.js';
+import { pp64avatar, pp64profile } from '../ui/profile.js';
+import { pp651Open } from '../ui/public-profile.js';
+import { render } from '../ui/shell.js';
+
+interface Comment {
+  id: string;
+  authorId: string;
+  text: string;
+  createdAt?: Timestamp;
+  deleted?: boolean;
+  parentId?: string;
+  replyToAuthorId?: string;
+  localTime?: number;
+}
+
+type Cursor = QueryDocumentSnapshot<DocumentData> | string;
+
+interface CommentSource {
+  total(refresh?: boolean): Promise<number>;
+  replyCount(parentId: string): Promise<number>;
+  page(parentId?: string, cursor?: Cursor): Promise<{ rows: Comment[]; more: boolean; cursor?: Cursor }>;
+  add(text: string, target?: ReplyTarget): Promise<Comment>;
+  edit(comment: Comment, text: string): Promise<void>;
+  remove(comment: Comment): Promise<void>;
+}
+
+export interface LocalComment {
+  text: string;
+  time: number;
+  id?: string;
+  parentId?: string;
+  deleted?: boolean;
+}
+
+interface Page {
+  rows: Comment[];
+  cursor?: Cursor;
+  more: boolean;
+  loading?: boolean;
+  failed?: boolean;
+}
+
+interface Thread extends Page {
+  expanded: boolean;
+  count?: number;
+}
+
+interface ReplyTarget {
+  parentId: string;
+  name: string;
+  replyId?: string;
+  authorId?: string;
+}
+
+interface Draft {
+  text: string;
+  reply?: ReplyTarget;
+}
+
+const pageSize = 20;
+const counts = new Map<string, { time: number; result: Promise<number> }>();
+const previews = new Map<string, { time: number; rows: Comment[]; authors: Map<string, PublicPlayerProfile> }>();
+const open = new Map<string, HTMLDialogElement>();
+const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+export const commentState = { pp679Tick: 0 };
+
+function collection(key: string, name: 'comments' | 'commentReplies') {
+  return fs.collection(fs.doc(publicFeed, key), name);
+}
+
+function row(doc: QueryDocumentSnapshot<DocumentData>): Comment {
+  return { ...doc.data(), id: doc.id } as Comment;
+}
+
+function profile(uid: string) {
+  return loadPublicProfile(uid).then(value => value || {}).catch(() => ({}));
+}
+
+const commentCountTtl = 120000;
+let repliesRestricted = false;
+
+function count(key: string, refresh = false) {
+  const cached = counts.get(key);
+  if (!refresh && cached && Date.now() - cached.time < commentCountTtl) return cached.result;
+  const tops = collection(key, 'comments');
+  const result = Promise.all([
+    fs.getCountFromServer(tops),
+    fs.getCountFromServer(fs.query(tops, fs.where('deleted', '==', true))),
+    repliesRestricted ? Promise.resolve(0) : fs.getCountFromServer(collection(key, 'commentReplies'))
+      .then((snapshot) => snapshot.data().count)
+      .catch((error) => {
+        if (errorCode(error) === 'permission-denied') {
+          repliesRestricted = true;
+          console.warn('Comment reply count', 'permission-denied');
+          return 0;
+        }
+        throw error;
+      }),
+  ]).then(([comments, deleted, replies]) =>
+    Math.max(0, comments.data().count - deleted.data().count) + replies,
+  );
+  const entry = { time: Date.now(), result };
+  counts.set(key, entry);
+  result.catch(error => {
+    if (counts.get(key) === entry && errorCode(error) !== 'permission-denied')
+      entry.time = Date.now() - commentCountTtl + 30000;
+  });
+  return result;
+}
+
+function keyFor(id: string | undefined) {
+  const post = id && pp656Posts.get(id);
+  return post ? pp672PostKey(post) : null;
+}
+
+export function pp6710Watch(keys: Set<string>) {
+  if (!scope || document.hidden || !navigator.onLine) return;
+  for (const key of keys) {
+    void count(key).then(pp679Comments, () => {});
+  }
+  for (const el of document.querySelectorAll<HTMLElement>('[data-679carousel]')) {
+    const key = keyFor(el.dataset['679carousel']);
+    if (!key || !keys.has(key) || Date.now() - (previews.get(key)?.time ?? 0) < commentCountTtl) continue;
+    const entry = { time: Date.now(), rows: [] as Comment[], authors: new Map<string, PublicPlayerProfile>() };
+    previews.set(key, entry);
+    void fs.getDocs(fs.query(collection(key, 'comments'), fs.orderBy('createdAt', 'desc'), fs.limit(3)))
+      .then((snap) => {
+        entry.rows = snap.docs.map(row).filter((comment) => !comment.deleted);
+        pp679Comments();
+        for (const comment of entry.rows) {
+          void profile(comment.authorId).then((author) => {
+            entry.authors.set(comment.authorId, author);
+            pp679Comments();
+          });
+        }
+      }).catch(error => {
+        console.warn('Comment preview', errorCode(error));
+      });
+  }
+}
+
+export function pp679Comments() {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-review-comment-count]')) {
+    const key = keyFor(el.dataset.reviewCommentCount);
+    const pending = scope && key && counts.get(key)?.result;
+    if (!pending) continue;
+    void pending.then((total) => {
+      if (!el.isConnected || counts.get(key)?.result !== pending) return;
+      const value = el.querySelector('span');
+      if (value && value.textContent !== String(total)) value.textContent = String(total);
+      el.setAttribute('aria-label', `${total} comments`);
+    }, () => {});
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-656comment]')) {
+    const key = keyFor(b.dataset['656comment']);
+    if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', 'Comments');
+    const carousel = b.hasAttribute('data-679carousel');
+    const label = carousel ? b.querySelector('.commentPreviewCount') : b;
+    const preview = b.querySelector('.pp679preview');
+    const previewText = preview?.querySelector('.commentPreviewText');
+    const avatar = preview?.querySelector<HTMLElement>('.commentPreviewAvatar');
+    if (preview && previewText && avatar) {
+      const entry = key ? previews.get(key) : undefined;
+      const rows = entry?.rows || [];
+      const tick = commentState.pp679Tick;
+      const comment = scope ? rows[tick % Math.max(1, rows.length)] : undefined;
+      const prompts = ['Share your thoughts', 'Join the conversation', 'Debate below'];
+      const text = comment?.text ?? (!scope && key ? 'Sign in to view comments' : prompts[tick % prompts.length]!);
+      avatar.hidden = !comment;
+      const image = comment ? pp651Avatar(entry?.authors.get(comment.authorId) || {}) : '';
+      if (avatar.innerHTML !== image) avatar.innerHTML = image;
+      if (previewText.textContent !== text) {
+        previewText.textContent = text;
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          preview.animate([{ opacity: 0, transform: 'translateX(8px)' }, { opacity: 1, transform: 'none' }], 200);
+        }
+      }
+    }
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-expanded', String(!!key && open.has(key)));
+    const pending = scope && key && counts.get(key)?.result;
+    if (!pending) continue;
+    void pending.then((total) => {
+      if (!b.isConnected || !label || counts.get(key)?.result !== pending) return;
+      const html = `${commentIcon()} <span>${total}</span>`;
+      if (label.innerHTML !== html) label.innerHTML = html;
+      b.setAttribute('aria-label', `Comments (${total})`);
+    }, () => {});
+  }
+}
+
+function ago(comment: Comment) {
+  const time = comment.createdAt?.toMillis() ?? comment.localTime;
+  if (time === undefined) return 'Just now';
+  const seconds = Math.max(0, Math.floor((Date.now() - time) / 1000));
+  if (seconds < 60) return 'Just now';
+  if (seconds < 3600) return relative.format(-Math.floor(seconds / 60), 'minute');
+  if (seconds < 86400) return relative.format(-Math.floor(seconds / 3600), 'hour');
+  if (seconds < 2592000) return relative.format(-Math.floor(seconds / 86400), 'day');
+  if (seconds < 31536000) return relative.format(-Math.floor(seconds / 2592000), 'month');
+  return relative.format(-Math.floor(seconds / 31536000), 'year');
+}
+
+function button(action: string, label: string, html: string = esc(label)) {
+  return `<button type="button" data-comment-action="${action}" aria-label="${esc(label)}">${html}</button>`;
+}
+
+function draftStore(key: string, draft?: Draft): Draft {
+  const storageKey = `playprint.commentDraft.${scope}.${key}`;
+  try {
+    if (!draft) return JSON.parse(localStorage.getItem(storageKey) || '{"text":""}');
+    if (draft.text || draft.reply) localStorage.setItem(storageKey, JSON.stringify(draft));
+    else localStorage.removeItem(storageKey);
+  } catch {
+    // The open composer still works when local storage is unavailable.
   }
   return draft || { text: '' };
 }
@@ -451,230 +677,3 @@ export function initializeComments() {
     showComments(key, scope, remoteSource(key, scope));
   };
 }
-import type { DocumentData, QueryDocumentSnapshot, Timestamp } from './firebase-types.js';
-import type { PublicPlayerProfile } from '../domain/models.js';
-import { scope } from './auth.js';
-import { publicFeed } from './community-feed.js';
-import { errorCode } from './firebase-types.js';
-import { fs, loadPublicProfile, pp651Avatar } from './profiles.js';
-import { community } from './runtime.js';
-import { navigation } from '../state/navigation.js';
-import { pp656Posts } from '../ui/activity.js';
-import { esc, v61dialog } from '../ui/dom.js';
-import { pp672PostKey } from '../ui/feed.js';
-import { commentIcon } from '../ui/icons.js';
-import { pp64avatar, pp64profile } from '../ui/profile.js';
-import { pp651Open } from '../ui/public-profile.js';
-import { render } from '../ui/shell.js';
-
-interface Comment {
-  id: string;
-  authorId: string;
-  text: string;
-  createdAt?: Timestamp;
-  deleted?: boolean;
-  parentId?: string;
-  replyToAuthorId?: string;
-  localTime?: number;
-}
-
-type Cursor = QueryDocumentSnapshot<DocumentData> | string;
-
-interface CommentSource {
-  total(refresh?: boolean): Promise<number>;
-  replyCount(parentId: string): Promise<number>;
-  page(parentId?: string, cursor?: Cursor): Promise<{ rows: Comment[]; more: boolean; cursor?: Cursor }>;
-  add(text: string, target?: ReplyTarget): Promise<Comment>;
-  edit(comment: Comment, text: string): Promise<void>;
-  remove(comment: Comment): Promise<void>;
-}
-
-export interface LocalComment {
-  text: string;
-  time: number;
-  id?: string;
-  parentId?: string;
-  deleted?: boolean;
-}
-
-interface Page {
-  rows: Comment[];
-  cursor?: Cursor;
-  more: boolean;
-  loading?: boolean;
-  failed?: boolean;
-}
-
-interface Thread extends Page {
-  expanded: boolean;
-  count?: number;
-}
-
-interface ReplyTarget {
-  parentId: string;
-  name: string;
-  replyId?: string;
-  authorId?: string;
-}
-
-interface Draft {
-  text: string;
-  reply?: ReplyTarget;
-}
-
-const pageSize = 20;
-const counts = new Map<string, { time: number; result: Promise<number> }>();
-const previews = new Map<string, { time: number; rows: Comment[]; authors: Map<string, PublicPlayerProfile> }>();
-const open = new Map<string, HTMLDialogElement>();
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-export const commentState = { pp679Tick: 0 };
-
-function collection(key: string, name: 'comments' | 'commentReplies') {
-  return fs.collection(fs.doc(publicFeed, key), name);
-}
-
-function row(doc: QueryDocumentSnapshot<DocumentData>): Comment {
-  return { ...doc.data(), id: doc.id } as Comment;
-}
-
-function profile(uid: string) {
-  return loadPublicProfile(uid).then(value => value || {}).catch(() => ({}));
-}
-
-const commentCountTtl = 120000;
-let repliesRestricted = false;
-
-function count(key: string, refresh = false) {
-  const cached = counts.get(key);
-  if (!refresh && cached && Date.now() - cached.time < commentCountTtl) return cached.result;
-  const tops = collection(key, 'comments');
-  const result = Promise.all([
-    fs.getCountFromServer(tops),
-    fs.getCountFromServer(fs.query(tops, fs.where('deleted', '==', true))),
-    repliesRestricted ? Promise.resolve(0) : fs.getCountFromServer(collection(key, 'commentReplies'))
-      .then((snapshot) => snapshot.data().count)
-      .catch((error) => {
-        if (errorCode(error) === 'permission-denied') {
-          repliesRestricted = true;
-          console.warn('Comment reply count', 'permission-denied');
-          return 0;
-        }
-        throw error;
-      }),
-  ]).then(([comments, deleted, replies]) =>
-    Math.max(0, comments.data().count - deleted.data().count) + replies,
-  );
-  const entry = { time: Date.now(), result };
-  counts.set(key, entry);
-  result.catch(error => {
-    if (counts.get(key) === entry && errorCode(error) !== 'permission-denied')
-      entry.time = Date.now() - commentCountTtl + 30000;
-  });
-  return result;
-}
-
-function keyFor(id: string | undefined) {
-  const post = id && pp656Posts.get(id);
-  return post ? pp672PostKey(post) : null;
-}
-
-export function pp6710Watch(keys: Set<string>) {
-  if (!scope || document.hidden || !navigator.onLine) return;
-  for (const key of keys) {
-    void count(key).then(pp679Comments, () => {});
-  }
-  for (const el of document.querySelectorAll<HTMLElement>('[data-679carousel]')) {
-    const key = keyFor(el.dataset['679carousel']);
-    if (!key || !keys.has(key) || Date.now() - (previews.get(key)?.time ?? 0) < commentCountTtl) continue;
-    const entry = { time: Date.now(), rows: [] as Comment[], authors: new Map<string, PublicPlayerProfile>() };
-    previews.set(key, entry);
-    void fs.getDocs(fs.query(collection(key, 'comments'), fs.orderBy('createdAt', 'desc'), fs.limit(3)))
-      .then((snap) => {
-        entry.rows = snap.docs.map(row).filter((comment) => !comment.deleted);
-        pp679Comments();
-        for (const comment of entry.rows) {
-          void profile(comment.authorId).then((author) => {
-            entry.authors.set(comment.authorId, author);
-            pp679Comments();
-          });
-        }
-      }).catch(error => {
-        console.warn('Comment preview', errorCode(error));
-      });
-  }
-}
-
-export function pp679Comments() {
-  for (const el of document.querySelectorAll<HTMLElement>('[data-review-comment-count]')) {
-    const key = keyFor(el.dataset.reviewCommentCount);
-    const pending = scope && key && counts.get(key)?.result;
-    if (!pending) continue;
-    void pending.then((total) => {
-      if (!el.isConnected || counts.get(key)?.result !== pending) return;
-      const value = el.querySelector('span');
-      if (value && value.textContent !== String(total)) value.textContent = String(total);
-      el.setAttribute('aria-label', `${total} comments`);
-    }, () => {});
-  }
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-656comment]')) {
-    const key = keyFor(b.dataset['656comment']);
-    if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', 'Comments');
-    const carousel = b.hasAttribute('data-679carousel');
-    const label = carousel ? b.querySelector('.commentPreviewCount') : b;
-    const preview = b.querySelector('.pp679preview');
-    const previewText = preview?.querySelector('.commentPreviewText');
-    const avatar = preview?.querySelector<HTMLElement>('.commentPreviewAvatar');
-    if (preview && previewText && avatar) {
-      const entry = key ? previews.get(key) : undefined;
-      const rows = entry?.rows || [];
-      const tick = commentState.pp679Tick;
-      const comment = scope ? rows[tick % Math.max(1, rows.length)] : undefined;
-      const prompts = ['Share your thoughts', 'Join the conversation', 'Debate below'];
-      const text = comment?.text ?? (!scope && key ? 'Sign in to view comments' : prompts[tick % prompts.length]!);
-      avatar.hidden = !comment;
-      const image = comment ? pp651Avatar(entry?.authors.get(comment.authorId) || {}) : '';
-      if (avatar.innerHTML !== image) avatar.innerHTML = image;
-      if (previewText.textContent !== text) {
-        previewText.textContent = text;
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          preview.animate([{ opacity: 0, transform: 'translateX(8px)' }, { opacity: 1, transform: 'none' }], 200);
-        }
-      }
-    }
-    b.setAttribute('aria-haspopup', 'dialog');
-    b.setAttribute('aria-expanded', String(!!key && open.has(key)));
-    const pending = scope && key && counts.get(key)?.result;
-    if (!pending) continue;
-    void pending.then((total) => {
-      if (!b.isConnected || !label || counts.get(key)?.result !== pending) return;
-      const html = `${commentIcon()} <span>${total}</span>`;
-      if (label.innerHTML !== html) label.innerHTML = html;
-      b.setAttribute('aria-label', `Comments (${total})`);
-    }, () => {});
-  }
-}
-
-function ago(comment: Comment) {
-  const time = comment.createdAt?.toMillis() ?? comment.localTime;
-  if (time === undefined) return 'Just now';
-  const seconds = Math.max(0, Math.floor((Date.now() - time) / 1000));
-  if (seconds < 60) return 'Just now';
-  if (seconds < 3600) return relative.format(-Math.floor(seconds / 60), 'minute');
-  if (seconds < 86400) return relative.format(-Math.floor(seconds / 3600), 'hour');
-  if (seconds < 2592000) return relative.format(-Math.floor(seconds / 86400), 'day');
-  if (seconds < 31536000) return relative.format(-Math.floor(seconds / 2592000), 'month');
-  return relative.format(-Math.floor(seconds / 31536000), 'year');
-}
-
-function button(action: string, label: string, html: string = esc(label)) {
-  return `<button type="button" data-comment-action="${action}" aria-label="${esc(label)}">${html}</button>`;
-}
-
-function draftStore(key: string, draft?: Draft): Draft {
-  const storageKey = `playprint.commentDraft.${scope}.${key}`;
-  try {
-    if (!draft) return JSON.parse(localStorage.getItem(storageKey) || '{"text":""}');
-    if (draft.text || draft.reply) localStorage.setItem(storageKey, JSON.stringify(draft));
-    else localStorage.removeItem(storageKey);
-  } catch {
-    // The open composer stil

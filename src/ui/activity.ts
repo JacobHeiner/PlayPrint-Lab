@@ -1,4 +1,190 @@
-join('')}</div>${pp64entries(id, book)}`
+import { gameTitle } from './game-artwork.js';
+import type { Game } from '../domain/models.js';
+type ImagePoint = [number, number];
+type ImageStroke = { ink: string; points: ImagePoint[] };
+import type { ActivityEvent } from '../domain/models.js';
+import type { ActivityPost } from '../domain/models.js';
+import { pp660Search, pp661Rows } from './game-search.js';
+import { readPref, writePref } from '../services/preferences.js';
+import { community } from '../services/runtime.js';
+import { navigation } from '../state/navigation.js';
+import { reviewLibrary } from '../state/review-library.js';
+import { reviewSession } from '../state/review-session.js';
+import { pp644backlog, pp654Backlog } from './backlog.js';
+import { esc, pp644date, pp644time, pp64ago, root, v61dialog } from './dom.js';
+import { pp645comments, pp645social, saveSocial, social } from './feed.js';
+import { pp633Icon, pp64icons, pp64svg } from './icons.js';
+import { pp645entries, pp645id, pp645journalList, pp645newId, pp645refresh, pp64entries } from './journal.js';
+import { pp64current, pp64events, pp64mark, pp64meta, pp64statusCard, pp64word } from './profile.js';
+import { ringReveal } from './reviews.js';
+import { render } from './shell.js';
+import { v6cover, v6game, v6games } from './tier-lists.js';
+
+export const activityView = {} as { pp656Selected: ActivityPost | null; pp656Scroll: number };
+
+function pp64profileGames() {
+  return ['Playing', 'Completed']
+    .map((st) => {
+      let a = pp64current().filter(
+        (x) => x.status === st && (st !== 'Completed' || Date.now() - x.time < 604800000),
+      );
+      return a.length
+        ? `<h3>${st === 'Playing' ? 'Currently Playing' : 'Recently Completed'}</h3>${a.map((x) => pp64row(x, true)).join('')}`
+        : '';
+    })
+    .join('');
+}
+
+function pp64row(x: ActivityEvent, current = false) {
+  return `<div class="pp64row">${v6cover(x.gameId)}<div><div class="pp642rowtitle"><strong>${gameTitle(x.gameId, x.name)}</strong><span class="pp641tag">${pp64mark(x.status)}<span>${esc(pp64word(x, current))}</span></span></div><small>${pp64ago(x.time)}</small>${x.note ? `<p>${esc(x.note)}</p>` : ''}${pp645social(x)}</div><button class="pp642pencil" data-64="event" data-id="${esc(x.gameId)}" data-time="${x.time}" aria-label="Edit status">${pp64svg('M4 20l4-1L20 7l-3-3L5 16z M14 7l3 3')}</button>${current ? `<button data-64="status" data-id="${esc(x.gameId)}" aria-label="New status">›</button>` : ''}</div>`;
+}
+
+export function pp64pick(callback: (id: string) => unknown, suggest = false) {
+  let dlg = v61dialog(
+    `<h3>Select a game</h3><input placeholder="Search for a game..." id="pp64search"><div id="pp64results"></div><button data-close>Cancel</button>`,
+  );
+  dlg.classList.add('pp64dialog');
+  let draw = () => {
+    let q = dlg.querySelector('input')!.value.toLowerCase(),
+      a = v6games().filter((x) => x.name.toLowerCase().includes(q)),
+      ids = suggest
+        ? pp64current()
+            .filter((x) => ['Playing', 'Paused'].includes(x.status))
+            .map((x) => x.gameId)
+        : [];
+    let row = (x: Game) =>
+      `<button class="pp64pick pp642suggest" style="--status:${pp64meta(pp64current().find((y) => y.gameId === x.id)?.status!)[0]}" data-game="${esc(x.id)}">${v6cover(x.id)}<span>${esc(x.name)}<small>${esc(pp64current().find((y) => y.gameId === x.id)?.status || '')}</small></span>›</button>`;
+    dlg.querySelector<HTMLElement>('#pp64results')!.innerHTML =
+      (!q && ids.length
+        ? '<small>Suggested games</small>' +
+          a
+            .filter((x) => ids.includes(x.id))
+            .map(row)
+            .join('') +
+          '<small>All Games</small>'
+        : '') +
+      (!q && suggest ? pp644backlog(a, ids) : '') +
+      '<div class="pp642covers">' +
+      a
+        .filter((x) => q || !ids.includes(x.id))
+        .map(
+          (x) =>
+            `<button data-game="${esc(x.id)}" aria-label="${esc(x.name)}">${v6cover(x.id)}<small>${esc(x.name)}</small></button>`,
+        )
+        .join('') +
+      '</div>';
+  };
+  draw();
+  dlg.querySelector('input')!.oninput = () => {
+    draw();
+    pp660Search(dlg.querySelector('input'), dlg.querySelector<HTMLElement>('#pp64results'), (rows) => {
+      dlg.querySelector<HTMLElement>('#pp64results')!.innerHTML = pp661Rows(rows, 'data-game', true);
+    });
+  };
+  dlg.onclick = (e) => {
+    let b = (e.target as HTMLElement).closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-close')) dlg.close();
+    if (b.dataset.game) {
+      dlg.close();
+      callback(b.dataset.game);
+    }
+  };
+}
+
+export function pp64update(
+  id: string | null,
+  edit: ActivityEvent | null = null,
+  initial: string | null = null,
+) {
+  if (!id) return pp64pick(pp64update, true);
+  let game = v6game(id),
+    old = pp64current().find((x) => x.gameId === id),
+    st = initial || edit?.status || old?.status || 'Playing',
+    dlg = v61dialog(
+      `<h3>Update Play Status</h3><button id="pp64change" class="pp64pick">${v6cover(id)}<span>${esc(game.name)}</span>⌄</button><div class="pp64states">${['Playing', 'Paused', 'Completed', 'Dropped'].map((x) => `<button data-state="${x}">${pp64mark(x)}<small>${x}</small></button>`).join('')}</div><textarea placeholder="Anything you'd like to share? (Optional)">${esc(edit?.note || '')}</textarea><button class="pp64primary" id="pp64post">${edit ? 'Save Changes' : 'Update Status'}</button>${edit ? '<button data-remove style="color:#dc2626">Delete Status</button>' : ''}<button data-close>Cancel</button>`,
+    );
+  dlg.classList.add('pp64dialog');
+  let refresh = () =>
+    dlg
+      .querySelectorAll<HTMLElement>('[data-state]')
+      .forEach((b) => b.classList.toggle('chosen', b.dataset.state === st));
+  refresh();
+  dlg.onclick = (e) => {
+    let b = (e.target as HTMLElement).closest('button');
+    if (!b) return;
+    if (b.dataset.state) {
+      st = b.dataset.state;
+      refresh();
+    }
+    if (b.hasAttribute('data-close')) dlg.close();
+    if (b.id === 'pp64change') {
+      dlg.close();
+      pp64pick((next) => pp64update(next, edit), true);
+    }
+    if (b.hasAttribute('data-remove') && edit) {
+      dlg.close();
+      let q = v61dialog(
+        '<h3>Delete status?</h3><p>This cannot be undone.</p><button data-cancel>Cancel</button><button data-delete style="background:#c82f38;color:white">Delete Status</button>',
+      );
+      q.classList.add('pp64dialog');
+      q.onclick = (e) => {
+        if ((e.target as HTMLElement).closest<HTMLElement>('[data-cancel]')) q.close();
+        if ((e.target as HTMLElement).closest<HTMLElement>('[data-delete]')) {
+          writePref(
+            'playprint.activity.v1',
+            pp64events().filter((x) => x.gameId !== edit.gameId || x.time !== edit.time),
+          );
+          q.close();
+          render();
+        }
+      };
+      return;
+    }
+    if (b.id === 'pp64post') {
+      if (edit || old?.status !== st) {
+        let prior = edit ? pp64events().find((x) => x.gameId === id && x.time < edit.time) : old;
+        let action =
+          st === 'Playing'
+            ? { Paused: 'Resumed playing', Dropped: 'Started playing again', Completed: 'Started replaying' }[
+                prior?.status!
+              ] || 'Started playing'
+            : pp64word({ status: st });
+        writePref('playprint.activity.v1', [
+          {
+            id: edit ? pp645id(edit) : pp645newId(),
+            gameId: id,
+            name: game.name,
+            status: st,
+            action,
+            time: edit?.time || Date.now(),
+            note: dlg.querySelector('textarea')!.value.trim(),
+          },
+          ...pp64events().filter((x) => !edit || x.gameId !== edit.gameId || x.time !== edit.time),
+        ]);
+      }
+      if (st === 'Playing' || st === 'Paused') {
+        let a = pp654Backlog();
+        if (a.includes(id) || initial) writePref('playprint.backlog.v1', [...new Set([...a, id])]);
+      } else if (st === 'Completed' || st === 'Dropped')
+        writePref(
+          'playprint.backlog.v1',
+          pp654Backlog().filter((x) => x !== id),
+        );
+      dlg.close();
+      render();
+    }
+  };
+}
+
+export function pp64activity() {
+  let tab = readPref('playprint.activityTab', 'Activity'),
+    id = readPref('playprint.journalGame', ''),
+    book = readPref('playprint.journalMode', 'Book') === 'Book',
+    a = pp64current().filter((x) => ['Playing', 'Paused'].includes(x.status));
+  return `<div class="pp644activity">${
+    tab === 'Journal' && id
+      ? `<div class="pp644journalhead"><button data-64="journalback" aria-label="Back">${pp64svg('M19 12H5m7-7-7 7 7 7')}</button><h2>${esc(v6game(id).name)}</h2><span></span></div><p class="pp644count">${pp645entries(id).length} journal entries</p><div class="pp64tabs pp644modes">${['Book', 'List'].map((x) => `<button data-644mode="${x}" class="${(book ? 'Book' : 'List') === x ? 'chosen' : ''}">${pp64svg(x === 'Book' ? 'M12 5v15 M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1z' : 'M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1')}${x}</button>`).join('')}</div>${pp64entries(id, book)}`
       : `<div class="pp64tabs">${['Activity', 'My Games', 'Journal'].map((x) => `<button data-64="tab" data-id="${x}" class="${tab === x ? 'chosen' : ''}">${pp64svg({ Activity: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2', 'My Games': pp64icons()[3], Journal: 'M12 5v15 M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1z' }[x]!)}${x}</button>`).join('')}</div>${
           tab === 'Activity'
             ? pp64events()
@@ -204,193 +390,7 @@ export async function pp641image(source: string | Blob, save: (data: string) => 
     } else if (pointers.size === 1) {
       last = point(e);
       if (mode === 'draw') {
-        import { gameTitle } from './game-artwork.js';
-import type { Game } from '../domain/models.js';
-type ImagePoint = [number, number];
-type ImageStroke = { ink: string; points: ImagePoint[] };
-import type { ActivityEvent } from '../domain/models.js';
-import type { ActivityPost } from '../domain/models.js';
-import { pp660Search, pp661Rows } from './game-search.js';
-import { readPref, writePref } from '../services/preferences.js';
-import { community } from '../services/runtime.js';
-import { navigation } from '../state/navigation.js';
-import { reviewLibrary } from '../state/review-library.js';
-import { reviewSession } from '../state/review-session.js';
-import { pp644backlog, pp654Backlog } from './backlog.js';
-import { esc, pp644date, pp644time, pp64ago, root, v61dialog } from './dom.js';
-import { pp645comments, pp645social, saveSocial, social } from './feed.js';
-import { pp633Icon, pp64icons, pp64svg } from './icons.js';
-import { pp645entries, pp645id, pp645journalList, pp645newId, pp645refresh, pp64entries } from './journal.js';
-import { pp64current, pp64events, pp64mark, pp64meta, pp64statusCard, pp64word } from './profile.js';
-import { ringReveal } from './reviews.js';
-import { render } from './shell.js';
-import { v6cover, v6game, v6games } from './tier-lists.js';
-
-export const activityView = {} as { pp656Selected: ActivityPost | null; pp656Scroll: number };
-
-function pp64profileGames() {
-  return ['Playing', 'Completed']
-    .map((st) => {
-      let a = pp64current().filter(
-        (x) => x.status === st && (st !== 'Completed' || Date.now() - x.time < 604800000),
-      );
-      return a.length
-        ? `<h3>${st === 'Playing' ? 'Currently Playing' : 'Recently Completed'}</h3>${a.map((x) => pp64row(x, true)).join('')}`
-        : '';
-    })
-    .join('');
-}
-
-function pp64row(x: ActivityEvent, current = false) {
-  return `<div class="pp64row">${v6cover(x.gameId)}<div><div class="pp642rowtitle"><strong>${gameTitle(x.gameId, x.name)}</strong><span class="pp641tag">${pp64mark(x.status)}<span>${esc(pp64word(x, current))}</span></span></div><small>${pp64ago(x.time)}</small>${x.note ? `<p>${esc(x.note)}</p>` : ''}${pp645social(x)}</div><button class="pp642pencil" data-64="event" data-id="${esc(x.gameId)}" data-time="${x.time}" aria-label="Edit status">${pp64svg('M4 20l4-1L20 7l-3-3L5 16z M14 7l3 3')}</button>${current ? `<button data-64="status" data-id="${esc(x.gameId)}" aria-label="New status">›</button>` : ''}</div>`;
-}
-
-export function pp64pick(callback: (id: string) => unknown, suggest = false) {
-  let dlg = v61dialog(
-    `<h3>Select a game</h3><input placeholder="Search for a game..." id="pp64search"><div id="pp64results"></div><button data-close>Cancel</button>`,
-  );
-  dlg.classList.add('pp64dialog');
-  let draw = () => {
-    let q = dlg.querySelector('input')!.value.toLowerCase(),
-      a = v6games().filter((x) => x.name.toLowerCase().includes(q)),
-      ids = suggest
-        ? pp64current()
-            .filter((x) => ['Playing', 'Paused'].includes(x.status))
-            .map((x) => x.gameId)
-        : [];
-    let row = (x: Game) =>
-      `<button class="pp64pick pp642suggest" style="--status:${pp64meta(pp64current().find((y) => y.gameId === x.id)?.status!)[0]}" data-game="${esc(x.id)}">${v6cover(x.id)}<span>${esc(x.name)}<small>${esc(pp64current().find((y) => y.gameId === x.id)?.status || '')}</small></span>›</button>`;
-    dlg.querySelector<HTMLElement>('#pp64results')!.innerHTML =
-      (!q && ids.length
-        ? '<small>Suggested games</small>' +
-          a
-            .filter((x) => ids.includes(x.id))
-            .map(row)
-            .join('') +
-          '<small>All Games</small>'
-        : '') +
-      (!q && suggest ? pp644backlog(a, ids) : '') +
-      '<div class="pp642covers">' +
-      a
-        .filter((x) => q || !ids.includes(x.id))
-        .map(
-          (x) =>
-            `<button data-game="${esc(x.id)}" aria-label="${esc(x.name)}">${v6cover(x.id)}<small>${esc(x.name)}</small></button>`,
-        )
-        .join('') +
-      '</div>';
-  };
-  draw();
-  dlg.querySelector('input')!.oninput = () => {
-    draw();
-    pp660Search(dlg.querySelector('input'), dlg.querySelector<HTMLElement>('#pp64results'), (rows) => {
-      dlg.querySelector<HTMLElement>('#pp64results')!.innerHTML = pp661Rows(rows, 'data-game', true);
-    });
-  };
-  dlg.onclick = (e) => {
-    let b = (e.target as HTMLElement).closest('button');
-    if (!b) return;
-    if (b.hasAttribute('data-close')) dlg.close();
-    if (b.dataset.game) {
-      dlg.close();
-      callback(b.dataset.game);
-    }
-  };
-}
-
-export function pp64update(
-  id: string | null,
-  edit: ActivityEvent | null = null,
-  initial: string | null = null,
-) {
-  if (!id) return pp64pick(pp64update, true);
-  let game = v6game(id),
-    old = pp64current().find((x) => x.gameId === id),
-    st = initial || edit?.status || old?.status || 'Playing',
-    dlg = v61dialog(
-      `<h3>Update Play Status</h3><button id="pp64change" class="pp64pick">${v6cover(id)}<span>${esc(game.name)}</span>⌄</button><div class="pp64states">${['Playing', 'Paused', 'Completed', 'Dropped'].map((x) => `<button data-state="${x}">${pp64mark(x)}<small>${x}</small></button>`).join('')}</div><textarea placeholder="Anything you'd like to share? (Optional)">${esc(edit?.note || '')}</textarea><button class="pp64primary" id="pp64post">${edit ? 'Save Changes' : 'Update Status'}</button>${edit ? '<button data-remove style="color:#dc2626">Delete Status</button>' : ''}<button data-close>Cancel</button>`,
-    );
-  dlg.classList.add('pp64dialog');
-  let refresh = () =>
-    dlg
-      .querySelectorAll<HTMLElement>('[data-state]')
-      .forEach((b) => b.classList.toggle('chosen', b.dataset.state === st));
-  refresh();
-  dlg.onclick = (e) => {
-    let b = (e.target as HTMLElement).closest('button');
-    if (!b) return;
-    if (b.dataset.state) {
-      st = b.dataset.state;
-      refresh();
-    }
-    if (b.hasAttribute('data-close')) dlg.close();
-    if (b.id === 'pp64change') {
-      dlg.close();
-      pp64pick((next) => pp64update(next, edit), true);
-    }
-    if (b.hasAttribute('data-remove') && edit) {
-      dlg.close();
-      let q = v61dialog(
-        '<h3>Delete status?</h3><p>This cannot be undone.</p><button data-cancel>Cancel</button><button data-delete style="background:#c82f38;color:white">Delete Status</button>',
-      );
-      q.classList.add('pp64dialog');
-      q.onclick = (e) => {
-        if ((e.target as HTMLElement).closest<HTMLElement>('[data-cancel]')) q.close();
-        if ((e.target as HTMLElement).closest<HTMLElement>('[data-delete]')) {
-          writePref(
-            'playprint.activity.v1',
-            pp64events().filter((x) => x.gameId !== edit.gameId || x.time !== edit.time),
-          );
-          q.close();
-          render();
-        }
-      };
-      return;
-    }
-    if (b.id === 'pp64post') {
-      if (edit || old?.status !== st) {
-        let prior = edit ? pp64events().find((x) => x.gameId === id && x.time < edit.time) : old;
-        let action =
-          st === 'Playing'
-            ? { Paused: 'Resumed playing', Dropped: 'Started playing again', Completed: 'Started replaying' }[
-                prior?.status!
-              ] || 'Started playing'
-            : pp64word({ status: st });
-        writePref('playprint.activity.v1', [
-          {
-            id: edit ? pp645id(edit) : pp645newId(),
-            gameId: id,
-            name: game.name,
-            status: st,
-            action,
-            time: edit?.time || Date.now(),
-            note: dlg.querySelector('textarea')!.value.trim(),
-          },
-          ...pp64events().filter((x) => !edit || x.gameId !== edit.gameId || x.time !== edit.time),
-        ]);
-      }
-      if (st === 'Playing' || st === 'Paused') {
-        let a = pp654Backlog();
-        if (a.includes(id) || initial) writePref('playprint.backlog.v1', [...new Set([...a, id])]);
-      } else if (st === 'Completed' || st === 'Dropped')
-        writePref(
-          'playprint.backlog.v1',
-          pp654Backlog().filter((x) => x !== id),
-        );
-      dlg.close();
-      render();
-    }
-  };
-}
-
-export function pp64activity() {
-  let tab = readPref('playprint.activityTab', 'Activity'),
-    id = readPref('playprint.journalGame', ''),
-    book = readPref('playprint.journalMode', 'Book') === 'Book',
-    a = pp64current().filter((x) => ['Playing', 'Paused'].includes(x.status));
-  return `<div class="pp644activity">${
-    tab === 'Journal' && id
-      ? `<div class="pp644journalhead"><button data-64="journalback" aria-label="Back">${pp64svg('M19 12H5m7-7-7 7 7 7')}</button><h2>${esc(v6game(id).name)}</h2><span></span></div><p class="pp644count">${pp645entries(id).length} journal entries</p><div class="pp64tabs pp644modes">${['Book', 'List'].map((x) => `<button data-644mode="${x}" class="${(book ? 'Book' : 'List') === x ? 'chosen' : ''}">${pp64svg(x === 'Book' ? 'M12 5v15 M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1z' : 'M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1')}${x}</button>`).active = { ink, points: [last] };
+        active = { ink, points: [last] };
         strokes.push(active);
       }
     }

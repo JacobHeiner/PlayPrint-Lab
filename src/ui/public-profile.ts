@@ -180,7 +180,111 @@ function pp689ReviewHistory(posts: ActivityPost[]) {
     const scoreA = a.finalScore ?? a.score ?? 0, scoreB = b.finalScore ?? b.score ?? 0;
     return pp689Sort === 'highest' ? scoreB - scoreA : pp689Sort === 'lowest' ? scoreA - scoreB : b.time - a.time;
   });
-  return `<div class="row reviewtoolbar"><span class="muted">${rows.length} reviews</span><span class="sortcompact"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6"/></svg><s +
+  return `<div class="row reviewtoolbar"><span class="muted">${rows.length} reviews</span><span class="sortcompact"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6"/></svg><select aria-label="Sort reviews" data-689sort-select><option value="recent" ${pp689Sort === 'recent' ? 'selected' : ''}>Newest first</option><option value="highest" ${pp689Sort === 'highest' ? 'selected' : ''}>Highest rated</option><option value="lowest" ${pp689Sort === 'lowest' ? 'selected' : ''}>Lowest rated</option></select></span></div>${rows.map((post) => {
+    const id = pp689PostKey(post), final = post.finalScore ?? post.score ?? 0;
+    pp656Posts.set(id, post);
+    return `<article class="reviewentry"><button class="reviewrow" data-656detail="${esc(id)}" aria-label="Open review"><span class="reviewcover">${pp654Cover(post.gameId, post.name)}</span><span class="reviewtitle"><strong>${gameTitle(post.gameId, post.name || post.gameId)}</strong><small>${new Date(post.time).toLocaleDateString()}</small></span><span class="reviewscore"><span class="scoretile" style="${scoreStyle(final)}">${fmt(final)}</span></span><strong class="tierletter">${tier(final)}</strong><span>›</span></button></article>`;
+  }).join('') || '<p class="muted">No reviews yet.</p>'}`;
+}
+
+function pp689SharedTierLists(value: unknown): TierList[] {
+  return readSharedLists(value).map((list, index) => ({
+    id: `shared-${index}`,
+    name: list.title,
+    tiers: Object.fromEntries(['S', 'A', 'B', 'C', 'D', 'F'].map(label => [label, list.groups.find(group => group.label === label)?.games || []])),
+    pool: [],
+  }));
+}
+
+function pp689Statistics() {
+  const reviews = (pp689State?.posts || []).filter(post => post.type === 'review');
+  const statuses = (pp689State?.posts || []).filter(post => post.type === 'status');
+  const mean = (values: number[]) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  const average = mean(reviews.flatMap(post => typeof post.score === 'number' ? [post.score] : []));
+  const qualities = new Map<string, number[]>();
+  reviews.forEach(post => post.breakdown?.groups?.forEach((group, i) => {
+    groups[i]?.items.forEach((label, j) => {
+      const value = group.items?.[j];
+      if (typeof value === 'number') qualities.set(label, [...(qualities.get(label) || []), value * 20]);
+    });
+  }));
+  const qualityRows = [...qualities].map(([label, values]) => ({ label, value: mean(values)! }))
+    .sort((a, b) => b.value - a.value).slice(0, 6);
+  const row = (label: string, value: number, color: string) => `<div class="pp670bar"><div class="row"><strong>${esc(label)}</strong><strong>${value.toFixed(1)}%</strong></div><div class="track"><i class="fill" style="display:block;width:${Math.max(0, Math.min(100, value))}%;background:${color}"></i></div></div>`;
+  return `<div class="pp670stats"><h2>${esc(pp689State?.v?.displayName || 'Player')}'s gaming fingerprint</h2><div class="pp670metrics"><div><strong>${new Set(reviews.map(post => post.gameId)).size}</strong><small>Games reviewed</small></div><div><strong>${average === null ? 'N/A' : average.toFixed(1)}</strong><small>Average score</small></div><div><strong>${new Set(statuses.map(post => post.gameId)).size}</strong><small>Games in play activity</small></div></div><section><h3>Highest rated game qualities</h3><p class="muted">Based on individual category ratings shared with you.</p>${qualityRows.map(item => row(item.label, item.value, '#7662bd')).join('') || '<p class="muted">No shared detailed ratings yet.</p>'}</section></div>`;
+}
+
+function pp689Page() {
+  const s = pp689State,
+    back = '<button class="profileback" data-689back aria-label="Back">' + ico('Back') + '</button>';
+  if (!s || !s.v)
+    return '<div class="profileview">' + back + '<p>' + esc(s?.error || 'Loading profile…') + '</p>' + (s?.error ? pp689Retry('Profile') : '') + '</div>';
+  const v = s.v,
+    id = s.id,
+    posts = s.posts || [],
+    empty = '<p class="muted">No public information available yet.</p>';
+  for (const post of posts) pp656Posts.set(pp689PostKey(post), post);
+  if (pp689Section) {
+    let body = empty;
+    const sharedSection = pp689Section === 'Rankings' ? 'tierLists' : collectionSections.find(name => profileSections[name].label === pp689Section);
+    const audience = (name: string) => profileAudience(s, name);
+    const friendsOnlyMessage = (name: string, label = pp689Section) => pp689CanView(audience(name), id) ? '' : pp689Privacy(label, audience(name));
+    if (sharedSection) {
+      const shared = s.sharedBySection?.[sharedSection];
+      const loading = s.sharedLoading?.has(sharedSection) || (sharedSection === 'tierLists' && s.postLoading?.has('review'));
+      const failed = s.sharedErrors?.has(sharedSection) || (sharedSection === 'tierLists' && s.postErrors?.has('review'));
+      const gameLinks = (ids: string[]) => ids.map(id => {
+        const game = v6game(id);
+        return '<button class="game row" data-656game="' + esc(id) + '" data-name="' + esc(game.name) +
+          '">' + gameTitle(id, game.name) + '</button>';
+      }).join('');
+      if (sharedSection === 'tierLists' && pp689Section === 'Rankings') {
+        const lists = shared?.status === 'available' ? pp689SharedTierLists(shared.content.lists) : [];
+        const tierMessage = !pp689CanViewState(s, 'tierLists') ? friendsOnlyMessage('tierLists') :
+          shared?.status === 'restricted' ? friendsOnlyMessage('tierLists') || 'This user’s tier lists are private.' : '';
+        const rankingMessage = friendsOnlyMessage('reviews', 'Reviews');
+        body = loading ? `<div class="v6"><div class="v6tabs"><button class="on">Tier Lists</button><button>All Time Rankings</button><button>Category Rankings</button></div>${pp689Loading('Rankings')}</div>` :
+          (failed ? `<p class="muted">Unable to load rankings right now. ${pp689Retry('Rankings')}</p>` : '') +
+          v6SharedRank(s.postsByType?.review || [], lists, tierMessage, rankingMessage);
+      } else if (failed) body = '<p class="muted">Unable to load this section right now. ' + pp689Retry(pp689Section) + '</p>';
+      else if (loading) body = pp689Loading(pp689Section);
+      else if (!pp689CanViewState(s, sharedSection)) body = friendsOnlyMessage(sharedSection);
+      else if (shared?.status === 'restricted') body = friendsOnlyMessage(sharedSection) || '<p class="muted">Unable to load this section right now. ' + pp689Retry(pp689Section) + '</p>';
+      else if (shared === null || shared === undefined) body = '<p class="muted">Nothing has been added yet.</p>';
+      else {
+        const content = shared.content;
+        body =
+        (sharedSection === 'backlog' ? gameLinks(sharedGames(content.games)) :
+          readSharedLists(content.lists).map(list => '<section><h3>' + esc(list.title) + '</h3>' +
+            list.groups.map(group => (group.label ? '<h4>' + esc(group.label) + '</h4>' : '') +
+              gameLinks(group.games)).join('') + '</section>').join('')) || '<p class="muted">Nothing has been added yet.</p>';
+      }
+    } else if (pp689Section === 'Reviews') {
+      if (!pp689CanViewState(s, 'reviews')) body = friendsOnlyMessage('reviews');
+      else if (s.postLoading?.has('review')) body = pp689Loading('reviews');
+      else if (s.postErrors?.has('review')) body = '<p class="muted">Unable to load reviews right now. ' + pp689Retry('Reviews') + '</p>';
+      else body = pp689ReviewHistory(s.postsByType?.review || []);
+    } else if (pp689Section === 'Rankings') {
+      body = v6SharedRank(s.postsByType?.review || [], [], 'Unable to load tier lists.', friendsOnlyMessage('reviews', 'Reviews'));
+    } else if (pp689Section === 'Statistics') {
+      const blocked = ['statistics', 'reviews', 'activity'].find(name => !pp689CanViewState(s, name));
+      const privacy = blocked ? pp689Privacy('Statistics', audience(blocked)) : '';
+      body = privacy || (s.postLoading?.has('review') || s.postLoading?.has('status') ? pp689Loading('statistics') :
+        s.postErrors?.has('review') || s.postErrors?.has('status') ? '<p class="muted">Unable to load statistics right now. ' + pp689Retry('Statistics') + '</p>' : pp689Statistics());
+    } else if (pp689Section === 'Playprint') {
+      body = friendsOnlyMessage('reviews') || (typeof v.artwork === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.artwork)
+        ? '<img class="pp651art" src="' + esc(v.artwork) + '" alt="Public PlayPrint artwork">'
+        : empty);
+    } else if (pp689Section === 'Play Activity') {
+      if (!pp689CanViewState(s, 'activity')) body = friendsOnlyMessage('activity');
+      else if (s.postLoading?.has('status')) body = pp689Loading('play activity');
+      else if (s.postErrors?.has('status')) body = '<p class="muted">Unable to load play activity right now. ' + pp689Retry('Play Activity') + '</p>';
+      else body = (s.postsByType?.status || []).map((x) => pp656Card(x)).join('') || '<p class="muted">No play activity yet.</p>';
+    } else if (pp689Section === 'Achievements') {
+      body = friendsOnlyMessage('achievements') || '<p class="muted">Achievements are not available yet.</p>';
+    }
+    return (
+      '<div class="profileview"><div class="sectionhead">' +
       back +
       '<h2>' +
       esc(pp689Section) +
@@ -363,111 +467,7 @@ export function attachPublicProfileActions() {
           render();
         }
         return;
-elect aria-label="Sort reviews" data-689sort-select><option value="recent" ${pp689Sort === 'recent' ? 'selected' : ''}>Newest first</option><option value="highest" ${pp689Sort === 'highest' ? 'selected' : ''}>Highest rated</option><option value="lowest" ${pp689Sort === 'lowest' ? 'selected' : ''}>Lowest rated</option></select></span></div>${rows.map((post) => {
-    const id = pp689PostKey(post), final = post.finalScore ?? post.score ?? 0;
-    pp656Posts.set(id, post);
-    return `<article class="reviewentry"><button class="reviewrow" data-656detail="${esc(id)}" aria-label="Open review"><span class="reviewcover">${pp654Cover(post.gameId, post.name)}</span><span class="reviewtitle"><strong>${gameTitle(post.gameId, post.name || post.gameId)}</strong><small>${new Date(post.time).toLocaleDateString()}</small></span><span class="reviewscore"><span class="scoretile" style="${scoreStyle(final)}">${fmt(final)}</span></span><strong class="tierletter">${tier(final)}</strong><span>›</span></button></article>`;
-  }).join('') || '<p class="muted">No reviews yet.</p>'}`;
-}
-
-function pp689SharedTierLists(value: unknown): TierList[] {
-  return readSharedLists(value).map((list, index) => ({
-    id: `shared-${index}`,
-    name: list.title,
-    tiers: Object.fromEntries(['S', 'A', 'B', 'C', 'D', 'F'].map(label => [label, list.groups.find(group => group.label === label)?.games || []])),
-    pool: [],
-  }));
-}
-
-function pp689Statistics() {
-  const reviews = (pp689State?.posts || []).filter(post => post.type === 'review');
-  const statuses = (pp689State?.posts || []).filter(post => post.type === 'status');
-  const mean = (values: number[]) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
-  const average = mean(reviews.flatMap(post => typeof post.score === 'number' ? [post.score] : []));
-  const qualities = new Map<string, number[]>();
-  reviews.forEach(post => post.breakdown?.groups?.forEach((group, i) => {
-    groups[i]?.items.forEach((label, j) => {
-      const value = group.items?.[j];
-      if (typeof value === 'number') qualities.set(label, [...(qualities.get(label) || []), value * 20]);
-    });
-  }));
-  const qualityRows = [...qualities].map(([label, values]) => ({ label, value: mean(values)! }))
-    .sort((a, b) => b.value - a.value).slice(0, 6);
-  const row = (label: string, value: number, color: string) => `<div class="pp670bar"><div class="row"><strong>${esc(label)}</strong><strong>${value.toFixed(1)}%</strong></div><div class="track"><i class="fill" style="display:block;width:${Math.max(0, Math.min(100, value))}%;background:${color}"></i></div></div>`;
-  return `<div class="pp670stats"><h2>${esc(pp689State?.v?.displayName || 'Player')}'s gaming fingerprint</h2><div class="pp670metrics"><div><strong>${new Set(reviews.map(post => post.gameId)).size}</strong><small>Games reviewed</small></div><div><strong>${average === null ? 'N/A' : average.toFixed(1)}</strong><small>Average score</small></div><div><strong>${new Set(statuses.map(post => post.gameId)).size}</strong><small>Games in play activity</small></div></div><section><h3>Highest rated game qualities</h3><p class="muted">Based on individual category ratings shared with you.</p>${qualityRows.map(item => row(item.label, item.value, '#7662bd')).join('') || '<p class="muted">No shared detailed ratings yet.</p>'}</section></div>`;
-}
-
-function pp689Page() {
-  const s = pp689State,
-    back = '<button class="profileback" data-689back aria-label="Back">' + ico('Back') + '</button>';
-  if (!s || !s.v)
-    return '<div class="profileview">' + back + '<p>' + esc(s?.error || 'Loading profile…') + '</p>' + (s?.error ? pp689Retry('Profile') : '') + '</div>';
-  const v = s.v,
-    id = s.id,
-    posts = s.posts || [],
-    empty = '<p class="muted">No public information available yet.</p>';
-  for (const post of posts) pp656Posts.set(pp689PostKey(post), post);
-  if (pp689Section) {
-    let body = empty;
-    const sharedSection = pp689Section === 'Rankings' ? 'tierLists' : collectionSections.find(name => profileSections[name].label === pp689Section);
-    const audience = (name: string) => profileAudience(s, name);
-    const friendsOnlyMessage = (name: string, label = pp689Section) => pp689CanView(audience(name), id) ? '' : pp689Privacy(label, audience(name));
-    if (sharedSection) {
-      const shared = s.sharedBySection?.[sharedSection];
-      const loading = s.sharedLoading?.has(sharedSection) || (sharedSection === 'tierLists' && s.postLoading?.has('review'));
-      const failed = s.sharedErrors?.has(sharedSection) || (sharedSection === 'tierLists' && s.postErrors?.has('review'));
-      const gameLinks = (ids: string[]) => ids.map(id => {
-        const game = v6game(id);
-        return '<button class="game row" data-656game="' + esc(id) + '" data-name="' + esc(game.name) +
-          '">' + gameTitle(id, game.name) + '</button>';
-      }).join('');
-      if (sharedSection === 'tierLists' && pp689Section === 'Rankings') {
-        const lists = shared?.status === 'available' ? pp689SharedTierLists(shared.content.lists) : [];
-        const tierMessage = !pp689CanViewState(s, 'tierLists') ? friendsOnlyMessage('tierLists') :
-          shared?.status === 'restricted' ? friendsOnlyMessage('tierLists') || 'This user’s tier lists are private.' : '';
-        const rankingMessage = friendsOnlyMessage('reviews', 'Reviews');
-        body = loading ? `<div class="v6"><div class="v6tabs"><button class="on">Tier Lists</button><button>All Time Rankings</button><button>Category Rankings</button></div>${pp689Loading('Rankings')}</div>` :
-          (failed ? `<p class="muted">Unable to load rankings right now. ${pp689Retry('Rankings')}</p>` : '') +
-          v6SharedRank(s.postsByType?.review || [], lists, tierMessage, rankingMessage);
-      } else if (failed) body = '<p class="muted">Unable to load this section right now. ' + pp689Retry(pp689Section) + '</p>';
-      else if (loading) body = pp689Loading(pp689Section);
-      else if (!pp689CanViewState(s, sharedSection)) body = friendsOnlyMessage(sharedSection);
-      else if (shared?.status === 'restricted') body = friendsOnlyMessage(sharedSection) || '<p class="muted">Unable to load this section right now. ' + pp689Retry(pp689Section) + '</p>';
-      else if (shared === null || shared === undefined) body = '<p class="muted">Nothing has been added yet.</p>';
-      else {
-        const content = shared.content;
-        body =
-        (sharedSection === 'backlog' ? gameLinks(sharedGames(content.games)) :
-          readSharedLists(content.lists).map(list => '<section><h3>' + esc(list.title) + '</h3>' +
-            list.groups.map(group => (group.label ? '<h4>' + esc(group.label) + '</h4>' : '') +
-              gameLinks(group.games)).join('') + '</section>').join('')) || '<p class="muted">Nothing has been added yet.</p>';
       }
-    } else if (pp689Section === 'Reviews') {
-      if (!pp689CanViewState(s, 'reviews')) body = friendsOnlyMessage('reviews');
-      else if (s.postLoading?.has('review')) body = pp689Loading('reviews');
-      else if (s.postErrors?.has('review')) body = '<p class="muted">Unable to load reviews right now. ' + pp689Retry('Reviews') + '</p>';
-      else body = pp689ReviewHistory(s.postsByType?.review || []);
-    } else if (pp689Section === 'Rankings') {
-      body = v6SharedRank(s.postsByType?.review || [], [], 'Unable to load tier lists.', friendsOnlyMessage('reviews', 'Reviews'));
-    } else if (pp689Section === 'Statistics') {
-      const blocked = ['statistics', 'reviews', 'activity'].find(name => !pp689CanViewState(s, name));
-      const privacy = blocked ? pp689Privacy('Statistics', audience(blocked)) : '';
-      body = privacy || (s.postLoading?.has('review') || s.postLoading?.has('status') ? pp689Loading('statistics') :
-        s.postErrors?.has('review') || s.postErrors?.has('status') ? '<p class="muted">Unable to load statistics right now. ' + pp689Retry('Statistics') + '</p>' : pp689Statistics());
-    } else if (pp689Section === 'Playprint') {
-      body = friendsOnlyMessage('reviews') || (typeof v.artwork === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.artwork)
-        ? '<img class="pp651art" src="' + esc(v.artwork) + '" alt="Public PlayPrint artwork">'
-        : empty);
-    } else if (pp689Section === 'Play Activity') {
-      if (!pp689CanViewState(s, 'activity')) body = friendsOnlyMessage('activity');
-      else if (s.postLoading?.has('status')) body = pp689Loading('play activity');
-      else if (s.postErrors?.has('status')) body = '<p class="muted">Unable to load play activity right now. ' + pp689Retry('Play Activity') + '</p>';
-      else body = (s.postsByType?.status || []).map((x) => pp656Card(x)).join('') || '<p class="muted">No play activity yet.</p>';
-    } else if (pp689Section === 'Achievements') {
-      body = friendsOnlyMessage('achievements') || '<p class="muted">Achievements are not available yet.</p>';
-    }
-    return (
-      '<div class="profileview"><div class="sectionhead">'      }
       if (b.hasAttribute('data-689sort')) pp689Sort = b.dataset['689sort']!;
       else {
         pp689Section = b.dataset['689section']!;

@@ -394,205 +394,7 @@ async function applyNewReviews() {
         if (!activeList)
             return;
         pp652FeedRender();
-        await scrollToFirmed read as unavailable. */ }
-    if (!visible && navigation.page === 'feedreview' && activityView.pp656Selected === selected) {
-        activityView.pp656Selected = null;
-        navigation.page = 'home';
-        render();
-    }
-}
-function removeCachedPost(id) {
-    feedRows = feedRows.filter(row => row.postId !== id);
-    arrivals.delete(id);
-    recentActivity = recentActivity.filter(row => row.postId !== id);
-    for (const cache of caches.values())
-        cache.rows.delete(id);
-    pp652FeedRender();
-}
-let discoveryRefresh = 0;
-function watchDiscoveryActivity() {
-    if (!publicFeed || document.hidden || Date.now() < discoveryRefresh)
-        return;
-    discoveryRefresh = Date.now() + 120000;
-    void fs.getDocs(fs.query(publicFeed, fs.orderBy('time', 'desc'), fs.limit(100))).then(snap => {
-        feedRows = snap.docs.map(activityPost);
-        if (pp655Tab === 'Friends' && caches.get('Friends')?.error)
-            pp652FeedRender();
-        if (profileConnection.activeTab === 'Games' &&
-            document.querySelector('#pp651query')?.value === '' &&
-            document.querySelector('#pp651results'))
-            pp651SearchRun();
-    }).catch(error => console.warn('Discovery activity unavailable', errorCode(error)));
-}
-const sharedQueries = new Map();
-function rememberSharedGame(data) {
-    const name = data.name ?? data.title;
-    const id = data.id ?? (typeof data.title === 'string' ? 'custom:' + canonical(data.title) : undefined);
-    if (typeof name !== 'string' || typeof id !== 'string' || gameFor(id))
-        return;
-    pp660Register({ id, name, ...(data.meta && typeof data.meta === 'object' ? { meta: data.meta } : {}) });
-}
-export function searchSharedGames(query) {
-    const key = canonical(query);
-    if (!sharedGames || !navigator.onLine || key.length < 2)
-        return Promise.resolve();
-    const existing = sharedQueries.get(key);
-    if (existing && existing.expires > Date.now())
-        return existing.request;
-    const read = (field, prefix) => fs.getDocsFromServer(fs.query(sharedGames, fs.orderBy(field), fs.startAt(prefix), fs.endAt(prefix + '\uf8ff'), fs.limit(30)));
-    const request = read('searchName', key)
-        .then(async (snapshot) => {
-        snapshot.docs.forEach(doc => rememberSharedGame(doc.data()));
-        if (snapshot.empty) {
-            const legacy = await read('title', query.trim());
-            legacy.docs.forEach(doc => rememberSharedGame(doc.data()));
-        }
-    })
-        .catch(error => {
-        sharedQueries.delete(key);
-        console.warn('Shared game search', errorCode(error));
-    });
-    sharedQueries.set(key, { expires: Date.now() + 300000, request });
-    if (sharedQueries.size > 100)
-        sharedQueries.delete(sharedQueries.keys().next().value);
-    return request;
-}
-export function pp652Init() {
-    pp677PickerInit();
-    sharedGames = fs.collection(db, 'apps', 'playprint', 'games');
-    publicFeed = fs.collection(db, 'apps', 'playprint', 'activity');
-    void activityVisibilityAvailable(fs, db).then(available => {
-        if (!available)
-            return;
-        let last;
-        fs.onSnapshot(activityVisibilitySignal(fs, db), snapshot => {
-            const timestamp = snapshot.data()?.changedAt;
-            const current = timestamp ? timestamp.seconds + ':' + timestamp.nanoseconds : '';
-            if (last !== undefined && current !== last)
-                refreshPublishedActivity();
-            last = current;
-        }, error => console.warn('Activity visibility updates', errorCode(error)));
-    }).catch(error => console.warn('Activity visibility availability', errorCode(error)));
-    if (navigation.page === 'gameprofile')
-        void pp654Community();
-    let reactionFrame = 0;
-    new MutationObserver(() => {
-        if (!reactionFrame)
-            reactionFrame = requestAnimationFrame(() => {
-                reactionFrame = 0;
-                pp672Watch();
-            });
-    }).observe(document.body, { childList: true, subtree: true });
-    pp672Watch();
-    window.addEventListener('online', () => {
-        pp652Schedule();
-        if (navigation.page !== 'home')
-            return;
-        const tab = pp655Tab;
-        const cache = cacheFor(tab);
-        if (cache.error)
-            void loadFeedPage(tab, cache);
-    });
-    watchNewReviews();
-    pp652FeedRender();
-    if (scope)
-        pp652Schedule();
-}
-export function registerSharedCatalog() {
-    community.addGame = pp652Add;
-    community.searchSharedGames = searchSharedGames;
-}
-function revealRecentReviews(button) {
-    const list = button.closest('#pp652feed');
-    if (!list || pp655Tab === 'Popular' || applying.has(pp655Tab))
-        return;
-    const presentation = recentReviewPresentations.get(pp655Tab);
-    const author = button.dataset.moreReviews;
-    const reviews = presentation?.available.get(author);
-    if (!presentation || !reviews)
-        return;
-    const cutoff = Date.now() - 48 * 60 * 60 * 1000;
-    const recent = reviews.filter(review => review.time >= cutoff);
-    const scroll = window.scrollY;
-    const restoreFocus = document.activeElement === button;
-    const startHeight = button.getBoundingClientRect().height;
-    if (recent.length)
-        presentation.revealed.set(author, new Set(recent.map(review => review.postId)));
-    pp652FeedRender();
-    const group = [...list.querySelectorAll('[data-revealed-reviews]')]
-        .find(element => element.dataset.revealedReviews === author);
-    if (restoreFocus)
-        group?.previousElementSibling?.querySelector('.pp656author')
-            ?.focus({ preventScroll: true });
-    if (group && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const height = group.getBoundingClientRect().height;
-        group.animate([
-            { height: Math.min(startHeight, height) + 'px', overflow: 'clip', opacity: 0 },
-            { height: height + 'px', overflow: 'clip', opacity: 1 },
-        ], { duration: 250, easing: 'ease-out' });
-    }
-    window.scrollTo({ top: scroll, behavior: 'instant' });
-}
-export function attachFeedSyncAndDelete() {
-    community.requireAccount = () => gate('Sign in to continue');
-    document.addEventListener('click', event => {
-        const target = event.target;
-        if (target.closest('[data-popular-sort]'))
-            openPopularSort();
-        const moreReviews = target.closest('[data-more-reviews]');
-        if (moreReviews)
-            revealRecentReviews(moreReviews);
-        if (target.closest('[data-feed-new]'))
-            void applyNewReviews();
-        if (target.closest('[data-feed-page]')) {
-            const tab = pp655Tab;
-            void loadFeedPage(tab, cacheFor(tab));
-        }
-    });
-    document.addEventListener('click', async (e) => {
-        const b = e.target.closest('[data-664delete]');
-        if (!b)
-            return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        const id = b.dataset['664delete'];
-        const key = decodeURIComponent(id);
-        const ownPrefix = scope + ':review:';
-        const post = key.startsWith(ownPrefix) ? { postId: id, authorId: scope, type: 'review' } : undefined;
-        if (!scope || !post || post.authorId !== scope || post.type !== 'review')
-            return;
-        if (!confirm('Permanently delete this review from PlayPrint?'))
-            return;
-        b.disabled = true;
-        try {
-            const prefix = scope + ':review:', key = decodeURIComponent(post.postId);
-            if (key.startsWith(prefix)) {
-                const id = key.slice(prefix.length);
-                writePref(deletedKey, [
-                    ...new Set([...readPref(deletedKey, []), id]),
-                ]);
-                reviewLibrary.library = reviewLibrary.library.filter((x) => x.id !== id);
-                persist();
-            }
-            removeCachedPost(post.postId);
-            pp652Schedule();
-            if (navigation.page === 'feedreview') {
-                navigation.page = 'home';
-                render();
-            }
-            else
-                pp652FeedRender();
-        }
-        catch {
-            alert('Unable to delete review. Check your connection and Firestore permissions.');
-        }
-        finally {
-            b.disabled = false;
-        }
-    }, true);
-    community.scheduleFeedSync = () => pp652Schedule();
-}
-eedTop(tab, activeList);
+        await scrollToFeedTop(tab, activeList);
         if (activeList.isConnected && pp655Tab === tab)
             pulseFeedReviews(activeList, pulse);
     }
@@ -798,4 +600,201 @@ async function verifyExpandedReview() {
             visible = (await fs.getDocFromServer(fs.doc(settings, 'posts', selected.postId))).exists();
         }
     }
-    catch { /* Treat an unconf
+    catch { /* Treat an unconfirmed read as unavailable. */ }
+    if (!visible && navigation.page === 'feedreview' && activityView.pp656Selected === selected) {
+        activityView.pp656Selected = null;
+        navigation.page = 'home';
+        render();
+    }
+}
+function removeCachedPost(id) {
+    feedRows = feedRows.filter(row => row.postId !== id);
+    arrivals.delete(id);
+    recentActivity = recentActivity.filter(row => row.postId !== id);
+    for (const cache of caches.values())
+        cache.rows.delete(id);
+    pp652FeedRender();
+}
+let discoveryRefresh = 0;
+function watchDiscoveryActivity() {
+    if (!publicFeed || document.hidden || Date.now() < discoveryRefresh)
+        return;
+    discoveryRefresh = Date.now() + 120000;
+    void fs.getDocs(fs.query(publicFeed, fs.orderBy('time', 'desc'), fs.limit(100))).then(snap => {
+        feedRows = snap.docs.map(activityPost);
+        if (pp655Tab === 'Friends' && caches.get('Friends')?.error)
+            pp652FeedRender();
+        if (profileConnection.activeTab === 'Games' &&
+            document.querySelector('#pp651query')?.value === '' &&
+            document.querySelector('#pp651results'))
+            pp651SearchRun();
+    }).catch(error => console.warn('Discovery activity unavailable', errorCode(error)));
+}
+const sharedQueries = new Map();
+function rememberSharedGame(data) {
+    const name = data.name ?? data.title;
+    const id = data.id ?? (typeof data.title === 'string' ? 'custom:' + canonical(data.title) : undefined);
+    if (typeof name !== 'string' || typeof id !== 'string' || gameFor(id))
+        return;
+    pp660Register({ id, name, ...(data.meta && typeof data.meta === 'object' ? { meta: data.meta } : {}) });
+}
+export function searchSharedGames(query) {
+    const key = canonical(query);
+    if (!sharedGames || !navigator.onLine || key.length < 2)
+        return Promise.resolve();
+    const existing = sharedQueries.get(key);
+    if (existing && existing.expires > Date.now())
+        return existing.request;
+    const read = (field, prefix) => fs.getDocsFromServer(fs.query(sharedGames, fs.orderBy(field), fs.startAt(prefix), fs.endAt(prefix + '\uf8ff'), fs.limit(30)));
+    const request = read('searchName', key)
+        .then(async (snapshot) => {
+        snapshot.docs.forEach(doc => rememberSharedGame(doc.data()));
+        if (snapshot.empty) {
+            const legacy = await read('title', query.trim());
+            legacy.docs.forEach(doc => rememberSharedGame(doc.data()));
+        }
+    })
+        .catch(error => {
+        sharedQueries.delete(key);
+        console.warn('Shared game search', errorCode(error));
+    });
+    sharedQueries.set(key, { expires: Date.now() + 300000, request });
+    if (sharedQueries.size > 100)
+        sharedQueries.delete(sharedQueries.keys().next().value);
+    return request;
+}
+export function pp652Init() {
+    pp677PickerInit();
+    sharedGames = fs.collection(db, 'apps', 'playprint', 'games');
+    publicFeed = fs.collection(db, 'apps', 'playprint', 'activity');
+    void activityVisibilityAvailable(fs, db).then(available => {
+        if (!available)
+            return;
+        let last;
+        fs.onSnapshot(activityVisibilitySignal(fs, db), snapshot => {
+            const timestamp = snapshot.data()?.changedAt;
+            const current = timestamp ? timestamp.seconds + ':' + timestamp.nanoseconds : '';
+            if (last !== undefined && current !== last)
+                refreshPublishedActivity();
+            last = current;
+        }, error => console.warn('Activity visibility updates', errorCode(error)));
+    }).catch(error => console.warn('Activity visibility availability', errorCode(error)));
+    if (navigation.page === 'gameprofile')
+        void pp654Community();
+    let reactionFrame = 0;
+    new MutationObserver(() => {
+        if (!reactionFrame)
+            reactionFrame = requestAnimationFrame(() => {
+                reactionFrame = 0;
+                pp672Watch();
+            });
+    }).observe(document.body, { childList: true, subtree: true });
+    pp672Watch();
+    window.addEventListener('online', () => {
+        pp652Schedule();
+        if (navigation.page !== 'home')
+            return;
+        const tab = pp655Tab;
+        const cache = cacheFor(tab);
+        if (cache.error)
+            void loadFeedPage(tab, cache);
+    });
+    watchNewReviews();
+    pp652FeedRender();
+    if (scope)
+        pp652Schedule();
+}
+export function registerSharedCatalog() {
+    community.addGame = pp652Add;
+    community.searchSharedGames = searchSharedGames;
+}
+function revealRecentReviews(button) {
+    const list = button.closest('#pp652feed');
+    if (!list || pp655Tab === 'Popular' || applying.has(pp655Tab))
+        return;
+    const presentation = recentReviewPresentations.get(pp655Tab);
+    const author = button.dataset.moreReviews;
+    const reviews = presentation?.available.get(author);
+    if (!presentation || !reviews)
+        return;
+    const cutoff = Date.now() - 48 * 60 * 60 * 1000;
+    const recent = reviews.filter(review => review.time >= cutoff);
+    const scroll = window.scrollY;
+    const restoreFocus = document.activeElement === button;
+    const startHeight = button.getBoundingClientRect().height;
+    if (recent.length)
+        presentation.revealed.set(author, new Set(recent.map(review => review.postId)));
+    pp652FeedRender();
+    const group = [...list.querySelectorAll('[data-revealed-reviews]')]
+        .find(element => element.dataset.revealedReviews === author);
+    if (restoreFocus)
+        group?.previousElementSibling?.querySelector('.pp656author')
+            ?.focus({ preventScroll: true });
+    if (group && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const height = group.getBoundingClientRect().height;
+        group.animate([
+            { height: Math.min(startHeight, height) + 'px', overflow: 'clip', opacity: 0 },
+            { height: height + 'px', overflow: 'clip', opacity: 1 },
+        ], { duration: 250, easing: 'ease-out' });
+    }
+    window.scrollTo({ top: scroll, behavior: 'instant' });
+}
+export function attachFeedSyncAndDelete() {
+    community.requireAccount = () => gate('Sign in to continue');
+    document.addEventListener('click', event => {
+        const target = event.target;
+        if (target.closest('[data-popular-sort]'))
+            openPopularSort();
+        const moreReviews = target.closest('[data-more-reviews]');
+        if (moreReviews)
+            revealRecentReviews(moreReviews);
+        if (target.closest('[data-feed-new]'))
+            void applyNewReviews();
+        if (target.closest('[data-feed-page]')) {
+            const tab = pp655Tab;
+            void loadFeedPage(tab, cacheFor(tab));
+        }
+    });
+    document.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-664delete]');
+        if (!b)
+            return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const id = b.dataset['664delete'];
+        const key = decodeURIComponent(id);
+        const ownPrefix = scope + ':review:';
+        const post = key.startsWith(ownPrefix) ? { postId: id, authorId: scope, type: 'review' } : undefined;
+        if (!scope || !post || post.authorId !== scope || post.type !== 'review')
+            return;
+        if (!confirm('Permanently delete this review from PlayPrint?'))
+            return;
+        b.disabled = true;
+        try {
+            const prefix = scope + ':review:', key = decodeURIComponent(post.postId);
+            if (key.startsWith(prefix)) {
+                const id = key.slice(prefix.length);
+                writePref(deletedKey, [
+                    ...new Set([...readPref(deletedKey, []), id]),
+                ]);
+                reviewLibrary.library = reviewLibrary.library.filter((x) => x.id !== id);
+                persist();
+            }
+            removeCachedPost(post.postId);
+            pp652Schedule();
+            if (navigation.page === 'feedreview') {
+                navigation.page = 'home';
+                render();
+            }
+            else
+                pp652FeedRender();
+        }
+        catch {
+            alert('Unable to delete review. Check your connection and Firestore permissions.');
+        }
+        finally {
+            b.disabled = false;
+        }
+    }, true);
+    community.scheduleFeedSync = () => pp652Schedule();
+}

@@ -204,220 +204,7 @@ export function attachReviewEventHandlers() {
             window.scrollTo(0, 0);
         }
         else if (b.dataset.shell) {
-            e.stopImmedi          reviewSession.d = JSON.parse(JSON.stringify(reviewLibrary.library.find((x) => x.id === b.dataset.open)));
-            navigation.page = 'review';
-            reviewSession.stage = 'writing';
-            reviewSession.settings = false;
-            sync();
-            return;
-        }
-        if (b.dataset.delete !== undefined) {
-            let id = b.dataset.delete;
-            writePref('playprint.deletedReviewIds', [
-                ...new Set([...readPref('playprint.deletedReviewIds', []), id]),
-            ]);
-            reviewLibrary.library = reviewLibrary.library.filter((x) => x.id !== id);
-            persist();
-            community.scheduleFeedSync?.();
-            if (navigation.page === 'reviewdetail')
-                navigation.page = 'library';
-            render();
-            return;
-        }
-        switch (a) {
-            case 'reviewback':
-                if (reviewSession.stage === 'adjust') {
-                    reviewSession.stage = 'confirm';
-                    sync();
-                    break;
-                }
-                if (expActive() && !reviewSession.settings) {
-                    if (reviewSession.d.ppNewFlow) {
-                        reviewSession.stage = 'overall';
-                        reviewSession.d.deep = false;
-                        reviewSession.d.reviewLayout = 'guided';
-                    }
-                    else {
-                        reviewSession.d.reviewLayout = 'guided';
-                        reviewSession.stage = 'overall';
-                    }
-                    sync();
-                    break;
-                }
-                if (reviewSession.settings) {
-                    reviewSession.settings = false;
-                    sync();
-                    break;
-                }
-                if (reviewSession.stage === 'writing') {
-                    if ((reviewSession.d.ppNewFlow && !reviewSession.d.deep) ||
-                        activeKeys(reviewSession.d).some((k) => val(k) === 5)) {
-                        reviewSession.stage = 'bonus';
-                        sync();
-                        break;
-                    }
-                    reviewSession.stage = reviewSession.d.deep ? 'group' : 'overall';
-                    reviewSession.g = 2;
-                    sync();
-                    break;
-                }
-                if (reviewSession.stage === 'bonus') {
-                    reviewSession.stage = reviewSession.d.deep ? 'group' : 'overall';
-                    reviewSession.g = reviewSession.d.deep ? 2 : 0;
-                    sync();
-                    break;
-                }
-                if (reviewSession.stage === 'overall') {
-                    reviewSession.stage = 'select';
-                    sync();
-                    break;
-                }
-                if (reviewSession.stage === 'group' && !detailView() && reviewSession.g === 0) {
-                    reviewSession.stage = 'overall';
-                    sync();
-                    break;
-                }
-                a = 'back';
-            case 'back':
-                if (detailView() && reviewSession.d.cursor[reviewSession.g] > 0)
-                    move(() => reviewSession.d.cursor[reviewSession.g]--);
-                else if (detailView() && reviewSession.d.ppNewFlow) {
-                    if (reviewSession.g > 0)
-                        move(() => {
-                            reviewSession.g--;
-                            reviewSession.d.cursor[reviewSession.g] = 5;
-                        });
-                    else {
-                        reviewSession.stage = 'overall';
-                        reviewSession.d.deep = false;
-                        sync('enter');
-                    }
-                }
-                else if (detailView())
-                    collapseMotion(collapseDetail);
-                else if (reviewSession.g > 0)
-                    move(() => {
-                        reviewSession.g--;
-                        if (detailView())
-                            reviewSession.d.cursor[reviewSession.g] = 5;
-                    });
-                break;
-            case 'backbonus':
-                enterBonus();
-                if (reviewSession.stage === 'writing') {
-                    reviewSession.stage = reviewSession.d.deep ? 'group' : 'overall';
-                    reviewSession.g = 0;
-                }
-                sync('enter');
-                break;
-            case 'bonusnext':
-                reviewSession.stage = 'writing';
-                sync('enter');
-                window.scrollTo(0, 0);
-                break;
-            case 'star':
-                if (reviewSession.d.awards[k]) {
-                    delete reviewSession.d.awards[k];
-                    update();
-                    return;
-                }
-                if (bonus(reviewSession.d) >= 2) {
-                    reviewSession.warning = true;
-                    render();
-                    return;
-                }
-                reviewSession.d.awards[k] = 1;
-                update(rect, 16, '#efbb29', true);
-                flyStar(rect);
-                queueAdvance();
-                return;
-            case 'na':
-                if (reviewSession.stage === 'group' && !detailView() && reviewSession.d.expanded[reviewSession.g]) {
-                    if (reviewSession.d.details[reviewSession.g].some((v) => v !== null) &&
-                        !confirm('Exclude this category instead? Your detailed ratings will be retained if you expand again.'))
-                        return;
-                    reviewSession.d.expanded[reviewSession.g] = false;
-                }
-                set(k, val(k) === 'NA' ? null : 'NA');
-                normalize(reviewSession.d);
-                update(rect, val(k) === 'NA' ? 5 : 0, '#888', false);
-                if (val(k) === 'NA')
-                    queueAdvance();
-                return;
-            case 'dismiss':
-                reviewSession.warning = false;
-                sync();
-                break;
-            case 'weights':
-                reviewSession.settings = !reviewSession.settings;
-                sync();
-                break;
-            case 'resetweights':
-                reviewSession.d.weights = [...reviewSession.profileWeights];
-                sync();
-                break;
-            case 'expandOverall':
-                commitOverall(rect, () => {
-                    reviewSession.d.deep = true;
-                    reviewSession.stage = 'group';
-                    reviewSession.g = 0;
-                    if (reviewSession.d.ppNewFlow) {
-                        reviewSession.d.expanded = [true, true, true];
-                        reviewSession.d.collapsed = [false, false, false];
-                        reviewSession.d.detailDefault = true;
-                        reviewSession.d.reviewLayout = expDefault() ? 'expanded' : 'guided';
-                        reviewSession.d.quickBonus = 0;
-                    }
-                    else if (expDefault())
-                        expEnable();
-                    normalize(reviewSession.d);
-                    sync('main');
-                });
-                break;
-            case 'expand':
-                openDetail();
-                normalize(reviewSession.d);
-                sync('sub');
-                break;
-            case 'collapse':
-                collapseMotion(collapseDetail);
-                break;
-            case 'nextdetail':
-                if (reviewSession.d.cursor[reviewSession.g] < 5)
-                    move(() => reviewSession.d.cursor[reviewSession.g]++);
-                else if (reviewSession.d.details[reviewSession.g].includes(null)) {
-                    reviewSession.d.cursor[reviewSession.g] = reviewSession.d.details[reviewSession.g].indexOf(null);
-                    reviewSession.notice = 'Rate or exclude the remaining categories.';
-                    sync();
-                }
-                else
-                    next();
-                break;
-            case 'nextgroup':
-                next();
-                break;
-            case 'finish':
-                commitOverall(rect, () => {
-                    reviewSession.d.deep = false;
-                    enterBonus();
-                    sync('enter');
-                });
-                break;
-            case 'editreview':
-                reviewSession.stage = reviewSession.d.deep ? 'group' : 'overall';
-                reviewSession.g = 0;
-                sync('enter');
-                break;
-            case 'submitreview':
-                if (!complete()) {
-                    ppMissing(true);
-                    return;
-                }
-                if (!reviewSession.d.name.trim() || score(reviewSession.d) === null)
-                    return;
-                let match = gameFor(reviewSession.d.name);
-                reviewSession.d.name = match?.name || reviewSession.d.name.trim();
-                reviewSession.atePropagation();
+            e.stopImmediatePropagation();
             if (navigation.page === 'explore' && b.dataset.shell === 'browse') {
                 returnToFind();
                 return;
@@ -631,7 +418,220 @@ export function attachReviewEventHandlers() {
             return;
         }
         if (b.dataset.open !== undefined) {
-  d.gameId = match?.id || 'custom:' + canonical(reviewSession.d.name);
+            reviewSession.d = JSON.parse(JSON.stringify(reviewLibrary.library.find((x) => x.id === b.dataset.open)));
+            navigation.page = 'review';
+            reviewSession.stage = 'writing';
+            reviewSession.settings = false;
+            sync();
+            return;
+        }
+        if (b.dataset.delete !== undefined) {
+            let id = b.dataset.delete;
+            writePref('playprint.deletedReviewIds', [
+                ...new Set([...readPref('playprint.deletedReviewIds', []), id]),
+            ]);
+            reviewLibrary.library = reviewLibrary.library.filter((x) => x.id !== id);
+            persist();
+            community.scheduleFeedSync?.();
+            if (navigation.page === 'reviewdetail')
+                navigation.page = 'library';
+            render();
+            return;
+        }
+        switch (a) {
+            case 'reviewback':
+                if (reviewSession.stage === 'adjust') {
+                    reviewSession.stage = 'confirm';
+                    sync();
+                    break;
+                }
+                if (expActive() && !reviewSession.settings) {
+                    if (reviewSession.d.ppNewFlow) {
+                        reviewSession.stage = 'overall';
+                        reviewSession.d.deep = false;
+                        reviewSession.d.reviewLayout = 'guided';
+                    }
+                    else {
+                        reviewSession.d.reviewLayout = 'guided';
+                        reviewSession.stage = 'overall';
+                    }
+                    sync();
+                    break;
+                }
+                if (reviewSession.settings) {
+                    reviewSession.settings = false;
+                    sync();
+                    break;
+                }
+                if (reviewSession.stage === 'writing') {
+                    if ((reviewSession.d.ppNewFlow && !reviewSession.d.deep) ||
+                        activeKeys(reviewSession.d).some((k) => val(k) === 5)) {
+                        reviewSession.stage = 'bonus';
+                        sync();
+                        break;
+                    }
+                    reviewSession.stage = reviewSession.d.deep ? 'group' : 'overall';
+                    reviewSession.g = 2;
+                    sync();
+                    break;
+                }
+                if (reviewSession.stage === 'bonus') {
+                    reviewSession.stage = reviewSession.d.deep ? 'group' : 'overall';
+                    reviewSession.g = reviewSession.d.deep ? 2 : 0;
+                    sync();
+                    break;
+                }
+                if (reviewSession.stage === 'overall') {
+                    reviewSession.stage = 'select';
+                    sync();
+                    break;
+                }
+                if (reviewSession.stage === 'group' && !detailView() && reviewSession.g === 0) {
+                    reviewSession.stage = 'overall';
+                    sync();
+                    break;
+                }
+                a = 'back';
+            case 'back':
+                if (detailView() && reviewSession.d.cursor[reviewSession.g] > 0)
+                    move(() => reviewSession.d.cursor[reviewSession.g]--);
+                else if (detailView() && reviewSession.d.ppNewFlow) {
+                    if (reviewSession.g > 0)
+                        move(() => {
+                            reviewSession.g--;
+                            reviewSession.d.cursor[reviewSession.g] = 5;
+                        });
+                    else {
+                        reviewSession.stage = 'overall';
+                        reviewSession.d.deep = false;
+                        sync('enter');
+                    }
+                }
+                else if (detailView())
+                    collapseMotion(collapseDetail);
+                else if (reviewSession.g > 0)
+                    move(() => {
+                        reviewSession.g--;
+                        if (detailView())
+                            reviewSession.d.cursor[reviewSession.g] = 5;
+                    });
+                break;
+            case 'backbonus':
+                enterBonus();
+                if (reviewSession.stage === 'writing') {
+                    reviewSession.stage = reviewSession.d.deep ? 'group' : 'overall';
+                    reviewSession.g = 0;
+                }
+                sync('enter');
+                break;
+            case 'bonusnext':
+                reviewSession.stage = 'writing';
+                sync('enter');
+                window.scrollTo(0, 0);
+                break;
+            case 'star':
+                if (reviewSession.d.awards[k]) {
+                    delete reviewSession.d.awards[k];
+                    update();
+                    return;
+                }
+                if (bonus(reviewSession.d) >= 2) {
+                    reviewSession.warning = true;
+                    render();
+                    return;
+                }
+                reviewSession.d.awards[k] = 1;
+                update(rect, 16, '#efbb29', true);
+                flyStar(rect);
+                queueAdvance();
+                return;
+            case 'na':
+                if (reviewSession.stage === 'group' && !detailView() && reviewSession.d.expanded[reviewSession.g]) {
+                    if (reviewSession.d.details[reviewSession.g].some((v) => v !== null) &&
+                        !confirm('Exclude this category instead? Your detailed ratings will be retained if you expand again.'))
+                        return;
+                    reviewSession.d.expanded[reviewSession.g] = false;
+                }
+                set(k, val(k) === 'NA' ? null : 'NA');
+                normalize(reviewSession.d);
+                update(rect, val(k) === 'NA' ? 5 : 0, '#888', false);
+                if (val(k) === 'NA')
+                    queueAdvance();
+                return;
+            case 'dismiss':
+                reviewSession.warning = false;
+                sync();
+                break;
+            case 'weights':
+                reviewSession.settings = !reviewSession.settings;
+                sync();
+                break;
+            case 'resetweights':
+                reviewSession.d.weights = [...reviewSession.profileWeights];
+                sync();
+                break;
+            case 'expandOverall':
+                commitOverall(rect, () => {
+                    reviewSession.d.deep = true;
+                    reviewSession.stage = 'group';
+                    reviewSession.g = 0;
+                    if (reviewSession.d.ppNewFlow) {
+                        reviewSession.d.expanded = [true, true, true];
+                        reviewSession.d.collapsed = [false, false, false];
+                        reviewSession.d.detailDefault = true;
+                        reviewSession.d.reviewLayout = expDefault() ? 'expanded' : 'guided';
+                        reviewSession.d.quickBonus = 0;
+                    }
+                    else if (expDefault())
+                        expEnable();
+                    normalize(reviewSession.d);
+                    sync('main');
+                });
+                break;
+            case 'expand':
+                openDetail();
+                normalize(reviewSession.d);
+                sync('sub');
+                break;
+            case 'collapse':
+                collapseMotion(collapseDetail);
+                break;
+            case 'nextdetail':
+                if (reviewSession.d.cursor[reviewSession.g] < 5)
+                    move(() => reviewSession.d.cursor[reviewSession.g]++);
+                else if (reviewSession.d.details[reviewSession.g].includes(null)) {
+                    reviewSession.d.cursor[reviewSession.g] = reviewSession.d.details[reviewSession.g].indexOf(null);
+                    reviewSession.notice = 'Rate or exclude the remaining categories.';
+                    sync();
+                }
+                else
+                    next();
+                break;
+            case 'nextgroup':
+                next();
+                break;
+            case 'finish':
+                commitOverall(rect, () => {
+                    reviewSession.d.deep = false;
+                    enterBonus();
+                    sync('enter');
+                });
+                break;
+            case 'editreview':
+                reviewSession.stage = reviewSession.d.deep ? 'group' : 'overall';
+                reviewSession.g = 0;
+                sync('enter');
+                break;
+            case 'submitreview':
+                if (!complete()) {
+                    ppMissing(true);
+                    return;
+                }
+                if (!reviewSession.d.name.trim() || score(reviewSession.d) === null)
+                    return;
+                let match = gameFor(reviewSession.d.name);
+                reviewSession.d.name = match?.name || reviewSession.d.name.trim();
+                reviewSession.d.gameId = match?.id || 'custom:' + canonical(reviewSession.d.name);
                 reviewSession.d.id =
                     reviewSession.d.id || globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random();
                 reviewSession.d.saved = reviewLibrary.library.find((x) => x.id === reviewSession.d.id)?.saved || Date.now();

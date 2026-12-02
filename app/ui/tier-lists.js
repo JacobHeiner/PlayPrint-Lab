@@ -483,194 +483,7 @@ function v61scroll() {
     let top = navRect.bottom;
     let sections = [...v.querySelectorAll('.v6tier')];
     let active = sections[0];
-    let prior = sections.find((sec) => sec.id === nav.dataset.activ" data-v624="create"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5a2.1 2.1 0 0 1-3-3L12 9M17.64 15 22 10.64M20.91 11.7l-1.25-1.25a2.4 2.4 0 0 1-.7-1.7V8l-4-4a5 5 0 0 0-7 0l-1 1h2l3 3v2l5 5"/></svg>${v625drafts.length ? 'Return to Tier' : 'Create New Tier'}</button>` : `${v6mode === 'cat' ? `<small>Rank games by individual ratings, such as music or story.</small><select data-v6select="category">${groups.map((g, i) => `<option value="g${i}" ${v6category === 'g' + i ? 'selected' : ''}>${g.name} Overall</option>${g.items.map((n, j) => `<option value="d${i}:${j}" ${v6category === `d${i}:${j}` ? 'selected' : ''}>${n}</option>`).join('')}`).join('')}</select>` : ''}${a.map((x, i) => `<div class="row"><span>${i + 1}</span><div style="flex:1">${v6row(x.id, x.score)}</div></div>`).join('') || '<p>No rated games for this selection.</p>'}`}</div>`;
-}
-export function resetRankingsView() {
-    v6mode = 'tier';
-    tierLists.v6tab = 'auto';
-    v624selected = '';
-}
-let sharedRankMode = 'tier';
-let sharedTierList = 'auto';
-let sharedCategory = 'overall';
-export function resetSharedRank() {
-    sharedRankMode = 'tier';
-    sharedTierList = 'auto';
-    sharedCategory = 'overall';
-}
-export function selectSharedRank(mode, list, category) {
-    if (mode && ['tier', 'all', 'cat'].includes(mode))
-        sharedRankMode = mode;
-    if (list !== undefined)
-        sharedTierList = list;
-    if (category && /^(?:overall|g\d+|d\d+:\d+)$/.test(category))
-        sharedCategory = category;
-}
-function sharedRankRows(posts, category) {
-    const value = (post) => {
-        if (category === 'overall') {
-            const scoreValue = post.finalScore ?? post.score;
-            return typeof scoreValue === 'number' && Number.isFinite(scoreValue) ? scoreValue : null;
-        }
-        const groupIndex = Number(category.slice(1).split(':')[0]);
-        const itemIndex = category.includes(':') ? Number(category.split(':')[1]) : null;
-        const group = post.breakdown?.groups?.[groupIndex];
-        if (!group)
-            return null;
-        if (itemIndex !== null) {
-            const item = group.items?.[itemIndex];
-            return typeof item === 'number' && Number.isFinite(item) ? item * 20 : null;
-        }
-        const items = group.items?.filter((item) => typeof item === 'number' && Number.isFinite(item)) || [];
-        if (items.length)
-            return items.reduce((sum, item) => sum + item, 0) / items.length * 20;
-        const direct = typeof group.direct === 'number' ? group.direct : group.rate;
-        return typeof direct === 'number' && Number.isFinite(direct) ? direct * 20 : null;
-    };
-    const perGame = new Map();
-    for (const post of posts.filter(post => post.type === 'review')) {
-        const valueForPost = value(post);
-        if (valueForPost === null)
-            continue;
-        const id = post.gameId || post.name || '';
-        if (!id)
-            continue;
-        const entry = perGame.get(id) || { values: [], latest: post.time };
-        entry.values.push(valueForPost);
-        entry.latest = Math.max(entry.latest, post.time);
-        perGame.set(id, entry);
-    }
-    return [...perGame].map(([id, data]) => ({ id, score: data.values.reduce((sum, item) => sum + item, 0) / data.values.length }))
-        .sort((a, b) => (b.score || 0) - (a.score || 0));
-}
-export function v6SharedRank(posts, lists, tierMessage = '', rankingMessage = '') {
-    const rows = sharedRankRows(posts, sharedRankMode === 'cat' ? sharedCategory : 'overall');
-    const latestReviews = new Map();
-    for (const post of posts) {
-        if (post.type !== 'review' || !post.gameId)
-            continue;
-        const existing = latestReviews.get(post.gameId);
-        if (!existing || post.time > existing.time)
-            latestReviews.set(post.gameId, post);
-    }
-    const tabs = [['tier', 'Tier Lists'], ['all', 'All Time'], ['cat', 'Categories']];
-    const modeNav = `<div class="v6tabs">${tabs.map(([value, label]) => `<button data-689rankmode="${value}" class="${sharedRankMode === value ? 'on' : ''}">${label}</button>`).join('')}</div>`;
-    if (sharedRankMode === 'tier') {
-        const listNav = `<div class="v6tabs v624sources"><button data-689tierlist="auto" class="${sharedTierList === 'auto' ? 'on' : ''}">Automatic</button>${lists.map((list, index) => `<button data-689tierlist="${index}" class="${sharedTierList === String(index) ? 'on' : ''}">${esc(list.name)}</button>`).join('')}</div>`;
-        const selected = sharedTierList === 'auto' ? undefined : lists[Number(sharedTierList)];
-        const detail = selected ? `<h3>${esc(selected.name)}</h3>${v6tiers(rows, false, selected, latestReviews)}` : tierMessage ? `<p class="muted ppPrivacyMessage">${esc(tierMessage)}</p>` : rankingMessage ? `<p class="muted ppPrivacyMessage">${esc(rankingMessage)}</p>` : v6tiers(rows, false, undefined, latestReviews);
-        return `<div class="v6">${modeNav}${listNav}${detail}</div>`;
-    }
-    const category = sharedRankMode === 'cat' ? `<small>Rank games by individual ratings, such as music or story.</small><select data-689category>${groups.map((group, i) => `<option value="g${i}" ${sharedCategory === `g${i}` ? 'selected' : ''}>${esc(group.name)} Overall</option>${group.items.map((name, j) => `<option value="d${i}:${j}" ${sharedCategory === `d${i}:${j}` ? 'selected' : ''}>${esc(name)}</option>`).join('')}`).join('')}</select>` : '';
-    return `<div class="v6">${modeNav}${category}${rankingMessage ? `<p class="muted ppPrivacyMessage">${esc(rankingMessage)}</p>` : rows.map((row, index) => `<div class="row"><span>${index + 1}</span><div style="flex:1">${v6sharedRow(row.id, row.score, latestReviews)}</div></div>`).join('') || '<p class="muted">No rated games for this selection.</p>'}</div>`;
-}
-export function v624name() {
-    let dlg = v61dialog('<h3>name your tier list</h3><form class="v625name"><input required maxlength="100" placeholder="Tier list name"><button type="submit">Create Tier List</button><button type="button" data-cancel>Cancel</button></form>');
-    dlg.querySelector('form').onsubmit = (e) => {
-        e.preventDefault();
-        let n = dlg.querySelector('input').value.trim();
-        if (!n)
-            return;
-        tierLists.v6draft.name = n;
-        tierLists.v61editing = false;
-        dlg.close();
-        v6refresh();
-    };
-    dlg.querySelector('[data-cancel]').onclick = () => {
-        dlg.close();
-        tierLists.v6tab = 'auto';
-        v624transition();
-    };
-    dlg.addEventListener('cancel', () => {
-        tierLists.v6tab = 'auto';
-        v624transition();
-    });
-}
-export function v624tipSetting() {
-    return `<div class="panel"><label><input type="checkbox" data-v624tips ${readPref('playprint.alwaysTips', false) ? 'checked' : ''}> Always show introductory tips</label></div>`;
-}
-const v624phrases = [
-    'Got it!',
-    'Thanks!',
-    'Understood!',
-    'Nice!',
-    'Sweet!',
-    'Okay!',
-    'Okie-dokie!',
-    'Done!',
-    'Rad!',
-    'Heck yeah!',
-    'Coolio!',
-    'For sure!',
-    'Awesome!',
-    'Sounds good!',
-    'Neat!',
-    'Excellent!',
-    'Lovely!',
-    'Perfect!',
-    'Right on!',
-    'You bet!',
-    'Roger that!',
-    'Copy that!',
-    'Noted!',
-    'Let’s go!',
-    'Groovy!',
-    'Fantastic!',
-    'Very cool!',
-    'Alrighty!',
-    'Good stuff!',
-    'Oh yeah!',
-    'I’m in!',
-    'Splendid!',
-    'Wicked!',
-    'Brilliant!',
-    'Say less!',
-    'Duly noted!',
-    'Game on!',
-    'Level up!',
-    'Let’s roll!',
-    'Ready!',
-    'Yup!',
-    'Cool beans!',
-    'Sick!',
-    'Dope!',
-    'Sweet deal!',
-    'Rock on!',
-    'Solid!',
-    'Huzzah!',
-];
-export function v624tips() {
-    if (session.guest || settingsState.onboarding)
-        return;
-    let key = navigation.page === 'section'
-        ? navigation.section +
-            (navigation.section === 'Rankings'
-                ? tierLists.v6pick
-                    ? ' / Add Games'
-                    : tierLists.v6tab === 'custom'
-                        ? ' / Tier Maker'
-                        : tierLists.v6tab === 'saved'
-                            ? ' / Saved Lists'
-                            : ''
-                : navigation.section === 'Game Shelf' && tierLists.v6pick
-                    ? ' / Add Games'
-                    : '')
-        : navigation.page === 'review'
-            ? reviewSession.stage === 'overall' || reviewSession.stage === 'group'
-                ? 'Review'
-                : reviewSession.stage === 'bonus'
-                    ? 'Bonus Points'
-                    : ''
-            : navigation.page;
-    if (reviewSession.settings && navigation.page === 'review')
-        return;
-    if (key === tierLists.v624lastTip)
-        return;
-    tierLists.v624lastTip = key;
-    let seen = readPref('playprint.seenTips', []);
-    if (seen.includes(key) && !readPref('playprint.alwaysTips', false))
-        return;
-    let descriptione);
+    let prior = sections.find((sec) => sec.id === nav.dataset.active);
     let threshold = top + 12;
     for (let sec of sections) {
         let r = sec.getBoundingClientRect();
@@ -878,7 +691,194 @@ export function v6Rank() {
         ['cat', 'Category Rankings'],
     ]
         .map(([k, n]) => v6b('mode:' + k, n, v6mode === k))
-        .join('')}</div>${v624scope()}${v6mode === 'tier' ? v6tiers(a) + `<button class="v624maker ${v625drafts.length ? 'v625resume' : ''}s = {
+        .join('')}</div>${v624scope()}${v6mode === 'tier' ? v6tiers(a) + `<button class="v624maker ${v625drafts.length ? 'v625resume' : ''}" data-v624="create"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5a2.1 2.1 0 0 1-3-3L12 9M17.64 15 22 10.64M20.91 11.7l-1.25-1.25a2.4 2.4 0 0 1-.7-1.7V8l-4-4a5 5 0 0 0-7 0l-1 1h2l3 3v2l5 5"/></svg>${v625drafts.length ? 'Return to Tier' : 'Create New Tier'}</button>` : `${v6mode === 'cat' ? `<small>Rank games by individual ratings, such as music or story.</small><select data-v6select="category">${groups.map((g, i) => `<option value="g${i}" ${v6category === 'g' + i ? 'selected' : ''}>${g.name} Overall</option>${g.items.map((n, j) => `<option value="d${i}:${j}" ${v6category === `d${i}:${j}` ? 'selected' : ''}>${n}</option>`).join('')}`).join('')}</select>` : ''}${a.map((x, i) => `<div class="row"><span>${i + 1}</span><div style="flex:1">${v6row(x.id, x.score)}</div></div>`).join('') || '<p>No rated games for this selection.</p>'}`}</div>`;
+}
+export function resetRankingsView() {
+    v6mode = 'tier';
+    tierLists.v6tab = 'auto';
+    v624selected = '';
+}
+let sharedRankMode = 'tier';
+let sharedTierList = 'auto';
+let sharedCategory = 'overall';
+export function resetSharedRank() {
+    sharedRankMode = 'tier';
+    sharedTierList = 'auto';
+    sharedCategory = 'overall';
+}
+export function selectSharedRank(mode, list, category) {
+    if (mode && ['tier', 'all', 'cat'].includes(mode))
+        sharedRankMode = mode;
+    if (list !== undefined)
+        sharedTierList = list;
+    if (category && /^(?:overall|g\d+|d\d+:\d+)$/.test(category))
+        sharedCategory = category;
+}
+function sharedRankRows(posts, category) {
+    const value = (post) => {
+        if (category === 'overall') {
+            const scoreValue = post.finalScore ?? post.score;
+            return typeof scoreValue === 'number' && Number.isFinite(scoreValue) ? scoreValue : null;
+        }
+        const groupIndex = Number(category.slice(1).split(':')[0]);
+        const itemIndex = category.includes(':') ? Number(category.split(':')[1]) : null;
+        const group = post.breakdown?.groups?.[groupIndex];
+        if (!group)
+            return null;
+        if (itemIndex !== null) {
+            const item = group.items?.[itemIndex];
+            return typeof item === 'number' && Number.isFinite(item) ? item * 20 : null;
+        }
+        const items = group.items?.filter((item) => typeof item === 'number' && Number.isFinite(item)) || [];
+        if (items.length)
+            return items.reduce((sum, item) => sum + item, 0) / items.length * 20;
+        const direct = typeof group.direct === 'number' ? group.direct : group.rate;
+        return typeof direct === 'number' && Number.isFinite(direct) ? direct * 20 : null;
+    };
+    const perGame = new Map();
+    for (const post of posts.filter(post => post.type === 'review')) {
+        const valueForPost = value(post);
+        if (valueForPost === null)
+            continue;
+        const id = post.gameId || post.name || '';
+        if (!id)
+            continue;
+        const entry = perGame.get(id) || { values: [], latest: post.time };
+        entry.values.push(valueForPost);
+        entry.latest = Math.max(entry.latest, post.time);
+        perGame.set(id, entry);
+    }
+    return [...perGame].map(([id, data]) => ({ id, score: data.values.reduce((sum, item) => sum + item, 0) / data.values.length }))
+        .sort((a, b) => (b.score || 0) - (a.score || 0));
+}
+export function v6SharedRank(posts, lists, tierMessage = '', rankingMessage = '') {
+    const rows = sharedRankRows(posts, sharedRankMode === 'cat' ? sharedCategory : 'overall');
+    const latestReviews = new Map();
+    for (const post of posts) {
+        if (post.type !== 'review' || !post.gameId)
+            continue;
+        const existing = latestReviews.get(post.gameId);
+        if (!existing || post.time > existing.time)
+            latestReviews.set(post.gameId, post);
+    }
+    const tabs = [['tier', 'Tier Lists'], ['all', 'All Time'], ['cat', 'Categories']];
+    const modeNav = `<div class="v6tabs">${tabs.map(([value, label]) => `<button data-689rankmode="${value}" class="${sharedRankMode === value ? 'on' : ''}">${label}</button>`).join('')}</div>`;
+    if (sharedRankMode === 'tier') {
+        const listNav = `<div class="v6tabs v624sources"><button data-689tierlist="auto" class="${sharedTierList === 'auto' ? 'on' : ''}">Automatic</button>${lists.map((list, index) => `<button data-689tierlist="${index}" class="${sharedTierList === String(index) ? 'on' : ''}">${esc(list.name)}</button>`).join('')}</div>`;
+        const selected = sharedTierList === 'auto' ? undefined : lists[Number(sharedTierList)];
+        const detail = selected ? `<h3>${esc(selected.name)}</h3>${v6tiers(rows, false, selected, latestReviews)}` : tierMessage ? `<p class="muted ppPrivacyMessage">${esc(tierMessage)}</p>` : rankingMessage ? `<p class="muted ppPrivacyMessage">${esc(rankingMessage)}</p>` : v6tiers(rows, false, undefined, latestReviews);
+        return `<div class="v6">${modeNav}${listNav}${detail}</div>`;
+    }
+    const category = sharedRankMode === 'cat' ? `<small>Rank games by individual ratings, such as music or story.</small><select data-689category>${groups.map((group, i) => `<option value="g${i}" ${sharedCategory === `g${i}` ? 'selected' : ''}>${esc(group.name)} Overall</option>${group.items.map((name, j) => `<option value="d${i}:${j}" ${sharedCategory === `d${i}:${j}` ? 'selected' : ''}>${esc(name)}</option>`).join('')}`).join('')}</select>` : '';
+    return `<div class="v6">${modeNav}${category}${rankingMessage ? `<p class="muted ppPrivacyMessage">${esc(rankingMessage)}</p>` : rows.map((row, index) => `<div class="row"><span>${index + 1}</span><div style="flex:1">${v6sharedRow(row.id, row.score, latestReviews)}</div></div>`).join('') || '<p class="muted">No rated games for this selection.</p>'}</div>`;
+}
+export function v624name() {
+    let dlg = v61dialog('<h3>name your tier list</h3><form class="v625name"><input required maxlength="100" placeholder="Tier list name"><button type="submit">Create Tier List</button><button type="button" data-cancel>Cancel</button></form>');
+    dlg.querySelector('form').onsubmit = (e) => {
+        e.preventDefault();
+        let n = dlg.querySelector('input').value.trim();
+        if (!n)
+            return;
+        tierLists.v6draft.name = n;
+        tierLists.v61editing = false;
+        dlg.close();
+        v6refresh();
+    };
+    dlg.querySelector('[data-cancel]').onclick = () => {
+        dlg.close();
+        tierLists.v6tab = 'auto';
+        v624transition();
+    };
+    dlg.addEventListener('cancel', () => {
+        tierLists.v6tab = 'auto';
+        v624transition();
+    });
+}
+export function v624tipSetting() {
+    return `<div class="panel"><label><input type="checkbox" data-v624tips ${readPref('playprint.alwaysTips', false) ? 'checked' : ''}> Always show introductory tips</label></div>`;
+}
+const v624phrases = [
+    'Got it!',
+    'Thanks!',
+    'Understood!',
+    'Nice!',
+    'Sweet!',
+    'Okay!',
+    'Okie-dokie!',
+    'Done!',
+    'Rad!',
+    'Heck yeah!',
+    'Coolio!',
+    'For sure!',
+    'Awesome!',
+    'Sounds good!',
+    'Neat!',
+    'Excellent!',
+    'Lovely!',
+    'Perfect!',
+    'Right on!',
+    'You bet!',
+    'Roger that!',
+    'Copy that!',
+    'Noted!',
+    'Let’s go!',
+    'Groovy!',
+    'Fantastic!',
+    'Very cool!',
+    'Alrighty!',
+    'Good stuff!',
+    'Oh yeah!',
+    'I’m in!',
+    'Splendid!',
+    'Wicked!',
+    'Brilliant!',
+    'Say less!',
+    'Duly noted!',
+    'Game on!',
+    'Level up!',
+    'Let’s roll!',
+    'Ready!',
+    'Yup!',
+    'Cool beans!',
+    'Sick!',
+    'Dope!',
+    'Sweet deal!',
+    'Rock on!',
+    'Solid!',
+    'Huzzah!',
+];
+export function v624tips() {
+    if (session.guest || settingsState.onboarding)
+        return;
+    let key = navigation.page === 'section'
+        ? navigation.section +
+            (navigation.section === 'Rankings'
+                ? tierLists.v6pick
+                    ? ' / Add Games'
+                    : tierLists.v6tab === 'custom'
+                        ? ' / Tier Maker'
+                        : tierLists.v6tab === 'saved'
+                            ? ' / Saved Lists'
+                            : ''
+                : navigation.section === 'Game Shelf' && tierLists.v6pick
+                    ? ' / Add Games'
+                    : '')
+        : navigation.page === 'review'
+            ? reviewSession.stage === 'overall' || reviewSession.stage === 'group'
+                ? 'Review'
+                : reviewSession.stage === 'bonus'
+                    ? 'Bonus Points'
+                    : ''
+            : navigation.page;
+    if (reviewSession.settings && navigation.page === 'review')
+        return;
+    if (key === tierLists.v624lastTip)
+        return;
+    tierLists.v624lastTip = key;
+    let seen = readPref('playprint.seenTips', []);
+    if (seen.includes(key) && !readPref('playprint.alwaysTips', false))
+        return;
+    let descriptions = {
         Rankings: 'Compare reviewed games, explore individual ratings and create custom tier lists.',
         'Rankings / Tier Maker': 'Add games to your tier list, then tap each game to assign it to a tier.',
         'Rankings / Saved Lists': 'View, edit, share and export your saved tier lists.',

@@ -1,142 +1,3 @@
-;
-        render();
-        window.scrollTo(0, navigation.pp654Scroll);
-        pp643slide(true);
-        if (navigation.page === 'browse') {
-          const t = document.querySelector<HTMLElement>('[data-651tab="Games"]');
-          setTimeout(() => t?.click(), 0);
-        }
-        return;
-      }
-      if (action === 'personal-score') {
-        const latest = gameReviewsFor(game, reviewLibrary.library, gameIds).sort((a, b) => b.saved - a.saved)[0];
-        if (!latest) return;
-        pushNextBrowserRoute();
-        navigation.pp654ReviewReturn = true;
-        navigation.selectedReview = latest.id;
-        navigation.page = 'reviewdetail';
-        render();
-        window.scrollTo(0, 0);
-        pp643slide();
-        ringReveal();
-        return;
-      }
-      if (!scope) {
-        gate('Sign in to use this feature');
-        return;
-      }
-      if (action === 'status') {
-        pp64update(game.id);
-        return;
-      }
-      if (action === 'backlog') {
-        let a = pp654Backlog();
-        if (a.includes(game.id))
-          writePref(
-            'playprint.backlog.v1',
-            a.filter((x) => x !== game.id),
-          );
-        else pp656Add(game.id);
-        render();
-      }
-      if (action === 'collection') {
-        let dlg = v61dialog(
-          '<h3>Add to Collection</h3>' +
-            v6collections
-              .map(
-                (c) =>
-                  '<button data-654col="' +
-                  esc(c.id) +
-                  '">' +
-                  esc(c.name) +
-                  (c.games.includes(game.id) ? ' ✓' : '') +
-                  '</button>',
-              )
-              .join('') +
-            '<button data-newcol>New Collection</button><button data-close>Cancel</button>',
-        );
-        dlg.onclick = (ev) => {
-          let z = (ev.target as HTMLElement).closest('button');
-          if (!z) return;
-          if (z.hasAttribute('data-close')) dlg.close();
-          if (z.hasAttribute('data-newcol')) {
-            let n = prompt('Collection name');
-            if (!n?.trim()) return;
-            v6collections.push({ id: v6id(), name: n.trim(), games: [game.id] });
-            v6save();
-            dlg.close();
-          }
-          if (z.dataset['654col']) {
-            let c = v6col(z.dataset['654col']);
-            if (c && !c.games.includes(game.id)) {
-              c.games.push(game.id);
-              v6save();
-            }
-            dlg.close();
-          }
-        };
-      }
-      if (action === 'review') {
-        if (
-          reviewSession.d.name &&
-          reviewSession.stage !== 'select' &&
-          !confirm('Start a new review? Your unfinished review may be replaced.')
-        )
-          return;
-        beginSharedReview(game);
-      }
-      if (action === 'mine') {
-        let list = gameReviewsFor(game, reviewLibrary.library, gameIds)
-            .sort((a, b) => b.saved - a.saved),
-          x = list[0];
-        if (list.length > 1) {
-          let dlg = v61dialog(
-            '<h3>My reviews</h3>' +
-              list
-                .map(
-                  (y) =>
-                    '<button data-reviewid="' +
-                    esc(y.id) +
-                    '">' +
-                    esc(fmt(score(y))) +
-                    ' · ' +
-                    esc(new Date(y.saved || Date.now()).toLocaleDateString()) +
-                    '</button>',
-                )
-                .join('') +
-              '<button data-close>Back</button>',
-          );
-          dlg.onclick = (e) => {
-            let b = (e.target as HTMLElement).closest('button');
-            if (!b) return;
-            dlg.close();
-            if (b.dataset.reviewid) {
-              navigation.pp654ReviewReturn = true;
-              navigation.selectedReview = b.dataset.reviewid;
-              navigation.page = 'reviewdetail';
-              render();
-              window.scrollTo(0, 0);
-              ringReveal();
-            }
-          };
-          return;
-        }
-        if (!x) {
-          alert('You have not reviewed this game yet.');
-          return;
-        }
-        navigation.pp654ReviewReturn = true;
-        navigation.selectedReview = x.id;
-        navigation.page = 'reviewdetail';
-        render();
-        window.scrollTo(0, 0);
-        pp643slide();
-        ringReveal();
-      }
-    },
-    true,
-  );
-}
 import { reactionOrder } from '../domain/popular-sort.js';
 import { rankableReactions } from '../services/review-popularity.js';
 import { coverUrl } from '../domain/game-metadata.js';
@@ -342,4 +203,142 @@ export function attachGameCommunityActions() {
       if (!game) return;
       if (action === 'back') {
         if (navigateBrowserBack()) return;
-        navigation.page = navigation.pp654Origin!
+        navigation.page = navigation.pp654Origin!;
+        render();
+        window.scrollTo(0, navigation.pp654Scroll);
+        pp643slide(true);
+        if (navigation.page === 'browse') {
+          const t = document.querySelector<HTMLElement>('[data-651tab="Games"]');
+          setTimeout(() => t?.click(), 0);
+        }
+        return;
+      }
+      if (action === 'personal-score') {
+        const latest = gameReviewsFor(game, reviewLibrary.library, gameIds).sort((a, b) => b.saved - a.saved)[0];
+        if (!latest) return;
+        pushNextBrowserRoute();
+        navigation.pp654ReviewReturn = true;
+        navigation.selectedReview = latest.id;
+        navigation.page = 'reviewdetail';
+        render();
+        window.scrollTo(0, 0);
+        pp643slide();
+        ringReveal();
+        return;
+      }
+      if (!scope) {
+        gate('Sign in to use this feature');
+        return;
+      }
+      if (action === 'status') {
+        pp64update(game.id);
+        return;
+      }
+      if (action === 'backlog') {
+        let a = pp654Backlog();
+        if (a.includes(game.id))
+          writePref(
+            'playprint.backlog.v1',
+            a.filter((x) => x !== game.id),
+          );
+        else pp656Add(game.id);
+        render();
+      }
+      if (action === 'collection') {
+        let dlg = v61dialog(
+          '<h3>Add to Collection</h3>' +
+            v6collections
+              .map(
+                (c) =>
+                  '<button data-654col="' +
+                  esc(c.id) +
+                  '">' +
+                  esc(c.name) +
+                  (c.games.includes(game.id) ? ' ✓' : '') +
+                  '</button>',
+              )
+              .join('') +
+            '<button data-newcol>New Collection</button><button data-close>Cancel</button>',
+        );
+        dlg.onclick = (ev) => {
+          let z = (ev.target as HTMLElement).closest('button');
+          if (!z) return;
+          if (z.hasAttribute('data-close')) dlg.close();
+          if (z.hasAttribute('data-newcol')) {
+            let n = prompt('Collection name');
+            if (!n?.trim()) return;
+            v6collections.push({ id: v6id(), name: n.trim(), games: [game.id] });
+            v6save();
+            dlg.close();
+          }
+          if (z.dataset['654col']) {
+            let c = v6col(z.dataset['654col']);
+            if (c && !c.games.includes(game.id)) {
+              c.games.push(game.id);
+              v6save();
+            }
+            dlg.close();
+          }
+        };
+      }
+      if (action === 'review') {
+        if (
+          reviewSession.d.name &&
+          reviewSession.stage !== 'select' &&
+          !confirm('Start a new review? Your unfinished review may be replaced.')
+        )
+          return;
+        beginSharedReview(game);
+      }
+      if (action === 'mine') {
+        let list = gameReviewsFor(game, reviewLibrary.library, gameIds)
+            .sort((a, b) => b.saved - a.saved),
+          x = list[0];
+        if (list.length > 1) {
+          let dlg = v61dialog(
+            '<h3>My reviews</h3>' +
+              list
+                .map(
+                  (y) =>
+                    '<button data-reviewid="' +
+                    esc(y.id) +
+                    '">' +
+                    esc(fmt(score(y))) +
+                    ' · ' +
+                    esc(new Date(y.saved || Date.now()).toLocaleDateString()) +
+                    '</button>',
+                )
+                .join('') +
+              '<button data-close>Back</button>',
+          );
+          dlg.onclick = (e) => {
+            let b = (e.target as HTMLElement).closest('button');
+            if (!b) return;
+            dlg.close();
+            if (b.dataset.reviewid) {
+              navigation.pp654ReviewReturn = true;
+              navigation.selectedReview = b.dataset.reviewid;
+              navigation.page = 'reviewdetail';
+              render();
+              window.scrollTo(0, 0);
+              ringReveal();
+            }
+          };
+          return;
+        }
+        if (!x) {
+          alert('You have not reviewed this game yet.');
+          return;
+        }
+        navigation.pp654ReviewReturn = true;
+        navigation.selectedReview = x.id;
+        navigation.page = 'reviewdetail';
+        render();
+        window.scrollTo(0, 0);
+        pp643slide();
+        ringReveal();
+      }
+    },
+    true,
+  );
+}

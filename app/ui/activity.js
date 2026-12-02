@@ -323,124 +323,7 @@ export async function pp641image(source, save) {
         paint();
     };
     c.onpointermove = (e) => {
-        if (!poiavigation.page === 'review' &&
-                reviewSession.stage !== 'select' &&
-                reviewSession.stage !== 'summary')
-                return;
-            navigation.page = i === 0 ? 'profile' : 'section';
-            navigation.section = i === 0 ? '' : 'Play Activity';
-            if (i !== 0) {
-                writePref('playprint.activityTab', i === 2 ? 'Journal' : 'Activity');
-                writePref('playprint.journalGame', '');
-            }
-            render();
-            window.scrollTo(0, 0);
-            pp643slide();
-            let el = root.querySelector(i === 0 ? '.pp64avatarButton' : i === 2 ? '.pp64tabs' : '.pp643float');
-            if (el) {
-                el.scrollIntoView({ block: 'nearest' });
-                el.animate([{ outline: '3px solid var(--accent)' }, { outline: '3px solid transparent' }], {
-                    duration: 1200,
-                });
-            }
-        }
-    }, true);
-    document.addEventListener('keydown', (e) => {
-        if ((e.key === 'Enter' || e.key === ' ') &&
-            e.target.matches('[data-643review],[data-643sample]')) {
-            e.preventDefault();
-            e.target.click();
-        }
-    });
-}
-export function attachActivityActions() {
-    document.addEventListener('click', (e) => {
-        let b = e.target.closest('[data-645pin],[data-645like],[data-645comment]');
-        if (!b)
-            return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (b.hasAttribute('data-645pin')) {
-            pp646pin(b);
-        }
-        else if (b.hasAttribute('data-645like')) {
-            let id = b.dataset['645like'], v = social({ id });
-            v.liked = !v.liked;
-            v.likers = v.liked
-                ? [...new Set([...(v.likers || []), 'You'])]
-                : (v.likers || []).filter((n) => n !== 'You');
-            saveSocial({ id }, v);
-            pp645refresh();
-        }
-        else
-            pp645comments(b.dataset['645comment']);
-    }, true);
-    document.addEventListener('click', (e) => {
-        let b = e.target.closest('[data-646jump]');
-        if (!b)
-            return;
-        e.stopImmediatePropagation();
-        if (navigation.page === 'review' &&
-            reviewSession.stage !== 'select' &&
-            reviewSession.stage !== 'summary')
-            return;
-        let i = +b.dataset['646jump'];
-        navigation.page = i === 0 ? 'section' : 'home';
-        navigation.section = i === 0 ? 'Play Activity' : '';
-        if (i === 0) {
-            writePref('playprint.activityTab', 'Journal');
-            writePref('playprint.journalGame', '');
-        }
-        render();
-        window.scrollTo(0, 0);
-        pp643slide();
-        let el = root.querySelector(i === 0 ? '.pp645pinrow' : '.pp64post');
-        el?.animate([{ outline: '3px solid var(--accent)' }, { outline: '3px solid transparent' }], {
-            duration: 1200,
-        });
-    }, true);
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('[data-647jump]'))
-            return;
-        e.stopImmediatePropagation();
-        if (navigation.page === 'review' &&
-            reviewSession.stage !== 'select' &&
-            reviewSession.stage !== 'summary')
-            return;
-        navigation.page = 'home';
-        render();
-        window.scrollTo(0, 0);
-        pp643slide();
-        let b = root.querySelector('.pp643float');
-        if (b) {
-            b.classList.remove('shine');
-            void b.offsetWidth;
-            b.classList.add('shine');
-        }
-    }, true);
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('[data-648jump]'))
-            return;
-        e.stopImmediatePropagation();
-        if (navigation.page === 'review' &&
-            reviewSession.stage !== 'select' &&
-            reviewSession.stage !== 'summary')
-            return;
-        navigation.page = 'section';
-        navigation.section = 'Play Activity';
-        writePref('playprint.activityTab', 'Journal');
-        writePref('playprint.journalGame', '');
-        render();
-        window.scrollTo(0, 0);
-        pp643slide();
-        root
-            .querySelector('.pp648action')
-            ?.animate([{ outline: '3px solid var(--accent)' }, { outline: '3px solid transparent' }], {
-            duration: 1200,
-        });
-    }, true);
-}
-nters.has(e.pointerId))
+        if (!pointers.has(e.pointerId))
             return;
         let p = point(e);
         pointers.set(e.pointerId, p);
@@ -655,4 +538,120 @@ export function attachActivityNavigation() {
         if (b.hasAttribute('data-643jump')) {
             e.stopImmediatePropagation();
             let i = +b.dataset['643jump'];
-            if (n
+            if (navigation.page === 'review' &&
+                reviewSession.stage !== 'select' &&
+                reviewSession.stage !== 'summary')
+                return;
+            navigation.page = i === 0 ? 'profile' : 'section';
+            navigation.section = i === 0 ? '' : 'Play Activity';
+            if (i !== 0) {
+                writePref('playprint.activityTab', i === 2 ? 'Journal' : 'Activity');
+                writePref('playprint.journalGame', '');
+            }
+            render();
+            window.scrollTo(0, 0);
+            pp643slide();
+            let el = root.querySelector(i === 0 ? '.pp64avatarButton' : i === 2 ? '.pp64tabs' : '.pp643float');
+            if (el) {
+                el.scrollIntoView({ block: 'nearest' });
+                el.animate([{ outline: '3px solid var(--accent)' }, { outline: '3px solid transparent' }], {
+                    duration: 1200,
+                });
+            }
+        }
+    }, true);
+    document.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') &&
+            e.target.matches('[data-643review],[data-643sample]')) {
+            e.preventDefault();
+            e.target.click();
+        }
+    });
+}
+export function attachActivityActions() {
+    document.addEventListener('click', (e) => {
+        let b = e.target.closest('[data-645pin],[data-645like],[data-645comment]');
+        if (!b)
+            return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (b.hasAttribute('data-645pin')) {
+            pp646pin(b);
+        }
+        else if (b.hasAttribute('data-645like')) {
+            let id = b.dataset['645like'], v = social({ id });
+            v.liked = !v.liked;
+            v.likers = v.liked
+                ? [...new Set([...(v.likers || []), 'You'])]
+                : (v.likers || []).filter((n) => n !== 'You');
+            saveSocial({ id }, v);
+            pp645refresh();
+        }
+        else
+            pp645comments(b.dataset['645comment']);
+    }, true);
+    document.addEventListener('click', (e) => {
+        let b = e.target.closest('[data-646jump]');
+        if (!b)
+            return;
+        e.stopImmediatePropagation();
+        if (navigation.page === 'review' &&
+            reviewSession.stage !== 'select' &&
+            reviewSession.stage !== 'summary')
+            return;
+        let i = +b.dataset['646jump'];
+        navigation.page = i === 0 ? 'section' : 'home';
+        navigation.section = i === 0 ? 'Play Activity' : '';
+        if (i === 0) {
+            writePref('playprint.activityTab', 'Journal');
+            writePref('playprint.journalGame', '');
+        }
+        render();
+        window.scrollTo(0, 0);
+        pp643slide();
+        let el = root.querySelector(i === 0 ? '.pp645pinrow' : '.pp64post');
+        el?.animate([{ outline: '3px solid var(--accent)' }, { outline: '3px solid transparent' }], {
+            duration: 1200,
+        });
+    }, true);
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-647jump]'))
+            return;
+        e.stopImmediatePropagation();
+        if (navigation.page === 'review' &&
+            reviewSession.stage !== 'select' &&
+            reviewSession.stage !== 'summary')
+            return;
+        navigation.page = 'home';
+        render();
+        window.scrollTo(0, 0);
+        pp643slide();
+        let b = root.querySelector('.pp643float');
+        if (b) {
+            b.classList.remove('shine');
+            void b.offsetWidth;
+            b.classList.add('shine');
+        }
+    }, true);
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-648jump]'))
+            return;
+        e.stopImmediatePropagation();
+        if (navigation.page === 'review' &&
+            reviewSession.stage !== 'select' &&
+            reviewSession.stage !== 'summary')
+            return;
+        navigation.page = 'section';
+        navigation.section = 'Play Activity';
+        writePref('playprint.activityTab', 'Journal');
+        writePref('playprint.journalGame', '');
+        render();
+        window.scrollTo(0, 0);
+        pp643slide();
+        root
+            .querySelector('.pp648action')
+            ?.animate([{ outline: '3px solid var(--accent)' }, { outline: '3px solid transparent' }], {
+            duration: 1200,
+        });
+    }, true);
+}
