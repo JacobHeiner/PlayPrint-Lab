@@ -1,6 +1,9 @@
 import { esc, root } from './dom.js';
 
 export const pp635log: [string, string, string[]][] = [
+  ['0.3.3', 'Repair the sandbox install lockfile', [
+    'Restored the complete dependency lockfile so clean GitHub Actions installs can run.',
+  ]],
   ['0.3.2', 'Repair release documentation encoding', [
     'Corrected the changelog file so the GitHub Pages documentation build can read it as UTF-8.',
   ]],

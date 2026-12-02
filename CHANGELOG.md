@@ -1,5 +1,9 @@
 # PlayPrint Lab changelog
 
+## V0.3.3
+
+- Restored the complete dependency lockfile so clean GitHub Actions installs can run.
+
 ## V0.3.2
 
 - Corrected the changelog file so the GitHub Pages documentation build can read it as UTF-8.
