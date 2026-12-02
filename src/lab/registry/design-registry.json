@@ -34,7 +34,7 @@
     {
       "id": "lab.panel.design-lab",
       "name": "Interactive Design Lab",
-      "description": "Floating sandbox controls for live token edits, experiments, comparison and export.",
+      "description": "Dedicated Lab navigation tab with a persistent sandbox panel for controls, experiments, comparison and export.",
       "category": "component",
       "status": "Experimental",
       "sourceFiles": [
@@ -57,8 +57,23 @@
       ],
       "productionVersion": "V6.11.10",
       "integrationRequirements": "Export package only; manually review and adapt in a separately authorized production task.",
-      "knownLimitations": "The preview gallery represents reusable component patterns, while the existing production routes remain unchanged.",
-      "validation": "Automated controls, scope, reset, comparison, and export checks pass; browser review pending."
+      "knownLimitations": "The preview gallery represents reusable component patterns; the dedicated tab opens a panel rather than replacing production routes.",
+      "validation": "Navigation persistence and panel accessibility are covered by Stage 1 checks; browser review pending."
+    },
+    {
+      "id": "lab.navigation.primary-tab",
+      "name": "Dedicated Design Lab navigation tab",
+      "description": "Persistent sandbox-only bottom navigation entry that opens the Design Lab panel.",
+      "category": "layout",
+      "status": "Experimental",
+      "sourceFiles": ["src/ui/shell.ts", "src/lab/core/design-lab.ts", "styles/lab/design-lab.css"],
+      "dependencies": ["lab.panel.design-lab"],
+      "designTokens": ["navigation.*", "color.*"],
+      "productionFiles": ["src/ui/shell.ts", "styles/base.css"],
+      "productionVersion": "V6.11.10",
+      "integrationRequirements": "Lab-only navigation affordance. Do not include in production without a separately authorized production task.",
+      "knownLimitations": "Opens the Lab panel without changing the inherited application route.",
+      "validation": "Automated source assertion and deployed browser navigation check required for this release."
     },
     {
       "id": "lab.fixtures.samples",
@@ -80,7 +95,7 @@
     {
       "id": "lab.preview.gallery",
       "name": "Component preview gallery",
-      "description": "Live previews for buttons, icons, segmented control, review card, profile, navigation, dialog, dropdown, notification, comments, and replies.",
+      "description": "Side-by-side live previews for buttons, icons, fictional game cards, segmented controls, review cards, profile headers, navigation, popups, dropdowns, notifications, comments, replies, and reactions.",
       "category": "component",
       "status": "Experimental",
       "sourceFiles": [

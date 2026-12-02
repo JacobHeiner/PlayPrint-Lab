@@ -1,11 +1,12 @@
 import { cloneBaseline } from '../tokens/baseline.js';
 import { profiles, reviews, comments, games, activity, tierLists } from '../fixtures/sample-data.js';
+import { pp635log } from '../../ui/release-notes.js';
 const experiments = [{ id: 'experiment-starter', name: 'Starter exploration', status: 'Experimental', tokens: cloneBaseline(), overrides: {} }];
 let activeId = experiments[0].id;
 let tokens = cloneBaseline();
 let currentScope = 'global';
 let overrides = {};
-const scopes = ['Buttons & Icons', 'Segmented control', 'Review card', 'Profile element', 'Navigation bar', 'Dialog & dropdown', 'Comments & replies', 'Notification & activity'];
+const scopes = ['Buttons & Icons', 'Game card', 'Segmented control', 'Review card', 'Profile element', 'Navigation bar', 'Dialog & dropdown', 'Comments & replies', 'Notification & activity'];
 const baselineValue = (path) => { const [a, b] = path.split('.'); return cloneBaseline()[a][b]; };
 const activeTokens = () => currentScope === 'global' ? tokens : (overrides[currentScope] ?? tokens);
 const snapshot = () => { const e = experiments.find(x => x.id === activeId); if (e) {
@@ -18,7 +19,7 @@ const groups = {
     Animation: [['Duration (ms)', 'motion.duration', 'range', 0, 900, 25], ['Press scale', 'motion.press', 'range', .85, 1, .01], ['Bounce scale', 'motion.bounce', 'range', 1, 1.2, .01]],
 };
 const colors = [['Accent', 'accent'], ['Background', 'background'], ['Surface', 'surface'], ['Text', 'text'], ['Muted text', 'muted'], ['Border', 'border']];
-const categories = ['Buttons', 'Icons', 'Cards', 'Segmented controls', 'Review cards', 'Profile elements', 'Navigation bars', 'Dialogs', 'Dropdown menus', 'Notifications'];
+const categories = ['Buttons', 'Icons', 'Game cards', 'Segmented controls', 'Review cards', 'Profile headers', 'Navigation bars', 'Popups', 'Dropdown menus', 'Comments', 'Reactions', 'Notifications'];
 const root = document.documentElement;
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function get(path) { const [a, b] = path.split('.'); return activeTokens()[a][b]; }
@@ -64,7 +65,7 @@ function renderPreview() {
     if (!host)
         return;
     const sample = reviews[0], person = profiles[0], game = games[0], comment = comments[0];
-    host.innerHTML = `<div class="lab-preview-toolbar"><span>LIVE PREVIEW</span><label><input type="checkbox" data-compare> Compare with V6.11.10</label></div><div class="lab-preview-board"><div class="lab-preview-grid" style="grid-template-columns:repeat(var(--lab-columns),minmax(0,1fr))"><section class="lab-preview-component" data-design-scope="Buttons & Icons"><small>BUTTONS & ICONS</small><div class="lab-preview-row"><button class="lab-demo-primary">Start review <span>✦</span></button><button class="lab-demo-icon" aria-label="Like">♥</button><button class="lab-demo-quiet">View profile</button></div></section><section class="lab-preview-component" data-design-scope="Segmented control"><small>SEGMENTED CONTROL</small><div class="lab-segment"><button class="selected">Friends</button><button>Global</button><button>Popular</button></div></section><section class="lab-preview-component" data-design-scope="Review card"><small>REVIEW CARD</small>${previewCard(sample)}</section><section class="lab-preview-component" data-design-scope="Profile element"><small>PROFILE ELEMENT</small><div class="lab-profile-preview"><span class="lab-avatar large">${person.avatar}</span><div><strong>${person.name}</strong><small>${person.handle} · ${person.followers} followers</small></div><button class="lab-demo-primary">Following</button></div></section><section class="lab-preview-component" data-design-scope="Navigation bar"><small>NAVIGATION BAR</small><div class="lab-bottom-nav"><b>⌂ Home</b><span>⌕ Find</span><span>▣ Backlog</span><span>◉ Profile</span></div></section><section class="lab-preview-component" data-design-scope="Dialog & dropdown"><small>DIALOG & DROPDOWN</small><div class="lab-dialog-preview"><strong>Game added</strong><p>${game.title} is in your backlog.</p><button class="lab-demo-quiet">Cancel</button><button class="lab-demo-primary">Done</button></div><select><option>Sort by most recent</option><option>Highest score</option></select></section><section class="lab-preview-component" data-design-scope="Comments & replies"><small>COMMENTS & REPLIES</small><div class="lab-comment"><b>${comment.author}</b> ${comment.text}<small>↳ ${comment.replies[0].author}: ${comment.replies[0].text}</small></div></section><section class="lab-preview-component" data-design-scope="Notification & activity"><small>NOTIFICATION & ACTIVITY</small><div class="lab-notice">✦ ${activity[0].user} ${activity[0].detail}</div><div class="lab-notice muted">${tierLists[0].title} · ${tierLists[0].owner}</div></section><section class="lab-preview-component" data-design-scope="Review card"><small>EXPAND & COLLAPSE</small><details class="lab-expand"><summary>Show score breakdown</summary><p>Story 92 · Mechanics 88 · Music 96 · Overall 91</p></details></section></div></div>`;
+    host.innerHTML = `<div class="lab-preview-toolbar"><span>COMPONENT GALLERY · LIVE PREVIEW</span><button type="button" data-action="compare">Compare with V6.11.10</button></div><div class="lab-preview-board"><div class="lab-preview-grid" style="grid-template-columns:repeat(var(--lab-columns),minmax(0,1fr))"><section class="lab-preview-component" data-design-scope="Buttons & Icons"><small>BUTTONS & ICONS</small><div class="lab-preview-row"><button class="lab-demo-primary">Start review <span>✦</span></button><button class="lab-demo-icon" aria-label="Like">♥</button><button class="lab-demo-quiet">View profile</button></div></section><section class="lab-preview-component" data-design-scope="Game card"><small>GAME CARD</small><article class="lab-game-card"><div class="lab-game-art" aria-hidden="true">${game.title.slice(0, 1)}</div><div><strong>${game.title}</strong><small>${game.platform} · ${game.genre}</small><span>Community score <b>${game.score}</b></span></div><button class="lab-demo-icon" aria-label="Open game">›</button></article></section><section class="lab-preview-component" data-design-scope="Segmented control"><small>SEGMENTED CONTROL</small><div class="lab-segment"><button class="selected">Friends</button><button>Global</button><button>Popular</button></div></section><section class="lab-preview-component" data-design-scope="Review card"><small>REVIEW CARD</small>${previewCard(sample)}</section><section class="lab-preview-component" data-design-scope="Profile element"><small>PROFILE HEADER</small><div class="lab-profile-preview"><span class="lab-avatar large">${person.avatar}</span><div><strong>${person.name}</strong><small>${person.handle} · ${person.followers} followers</small></div><button class="lab-demo-primary">Following</button></div></section><section class="lab-preview-component" data-design-scope="Navigation bar"><small>NAVIGATION BAR</small><div class="lab-bottom-nav"><b>⌂ Home</b><span>⌕ Find</span><span>▣ Backlog</span><span>◉ Profile</span></div></section><section class="lab-preview-component" data-design-scope="Dialog & dropdown"><small>POPUP & DROPDOWN</small><div class="lab-dialog-preview"><strong>Game added</strong><p>${game.title} is in your backlog.</p><button class="lab-demo-quiet">Cancel</button><button class="lab-demo-primary">Done</button></div><select><option>Sort by most recent</option><option>Highest score</option></select></section><section class="lab-preview-component" data-design-scope="Comments & replies"><small>COMMENTS & REPLIES</small><div class="lab-comment"><b>${comment.author}</b> ${comment.text}<small>↳ ${comment.replies[0].author}: ${comment.replies[0].text}</small></div><div class="lab-reactions">💛　👏　🔥　♥ 18</div></section><section class="lab-preview-component" data-design-scope="Notification & activity"><small>NOTIFICATION & ACTIVITY</small><div class="lab-notice">✦ ${activity[0].user} ${activity[0].detail}</div><div class="lab-notice muted">${tierLists[0].title} · ${tierLists[0].owner}</div></section><section class="lab-preview-component" data-design-scope="Review card"><small>EXPAND & COLLAPSE</small><details class="lab-expand"><summary>Show score breakdown</summary><p>Story 92 · Mechanics 88 · Music 96 · Overall 91</p></details></section></div></div>`;
 }
 function renderExperiments() {
     const list = document.querySelector('#lab-experiments');
@@ -79,8 +80,8 @@ function download(name, data, type) { const a = document.createElement('a'); a.h
 function exportPackage() { const p = packageData(); download(`${selected().id}-design-package.json`, JSON.stringify(p, null, 2), 'application/json'); const md = `# ${selected().name}\n\nStatus: ${selected().status}\n\nFoundation: PlayPrint ${p.foundation.productionVersion} at ${p.foundation.productionCommit}\n\n## Integration\n\n${p.integrationRequirements}\n\n## Token CSS\n\n\`\`\`css\n${p.relevantSourceSnippets.css}\n\`\`\`\n\n## Requirements\n\n${p.validationRequirements.map(x => `- ${x}`).join('\n')}\n`; download(`${selected().id}-integration.md`, md, 'text/markdown'); }
 function showComparison() { const host = document.querySelector('#lab-comparison'); if (!host)
     return; host.innerHTML = `<div class="lab-compare-backdrop"><section class="lab-compare"><button class="lab-close" data-action="close-compare">×</button><h2>Compare designs</h2><p>${esc(selected().name)} against the original production appearance.</p><div class="lab-compare-grid"><div class="baseline-view"><small>V6.11.10 BASELINE</small>${previewCard(reviews[0])}</div><div class="current-view"><small>${esc(selected().name)}</small>${previewCard(reviews[0])}</div></div></section></div>`; }
-function panel() { const app = document.querySelector('#app'); if (!app || document.querySelector('#lab-panel'))
-    return; app.insertAdjacentHTML('beforeend', `<button class="lab-launcher" aria-label="Open Design Lab" data-action="open">✳ <span>Design Lab</span></button><aside id="lab-panel" class="lab-panel" aria-label="PlayPrint Design Lab" aria-hidden="true"><header class="lab-header"><div><small>PLAYPRINT LAB · V0.1.0</small><h1>Design Lab</h1></div><button class="lab-close" data-action="close" aria-label="Close">×</button></header><div class="lab-body"><div class="lab-notice-bar">Sandbox only · changes are temporary until exported</div><nav class="lab-tabs"><button class="active" data-tab="design">Design</button><button data-tab="experiments">Experiments</button><button data-tab="export">Export</button></nav><div class="lab-tab-content" data-content="design"><div class="lab-section-heading"><strong>Design controls</strong><button data-action="reset-all">Reset all</button></div><div id="lab-controls">${controls()}</div><div class="lab-components"><strong>Preview categories</strong><div>${categories.map(x => `<button data-component="${esc(x)}">${esc(x)}</button>`).join('')}</div></div></div><div class="lab-tab-content" data-content="experiments" hidden><div id="lab-experiments"></div></div><div class="lab-tab-content" data-content="export" hidden><h2>Export design package</h2><p>Exports structured JSON settings and Markdown integration notes. No production files are changed.</p><button class="lab-demo-primary" data-action="export">Export selected experiment</button><pre id="lab-export-json"></pre></div><div id="lab-preview" class="lab-preview"></div></div></aside><div id="lab-comparison"></div>`); renderExperiments(); apply(); }
+function panel() { if (document.querySelector('#lab-panel'))
+    return; document.body.insertAdjacentHTML('beforeend', `<aside id="lab-panel" class="lab-panel" aria-label="PlayPrint Lab Design Lab" aria-hidden="true" inert><header class="lab-header"><div><small>PLAYPRINT LAB · V${esc(pp635log[0][0])}</small><h1>Design Lab</h1></div><button class="lab-close" data-action="close" aria-label="Close Design Lab">×</button></header><div class="lab-body"><div class="lab-notice-bar">PlayPrint Lab only · changes are temporary until you export them</div><nav class="lab-tabs" aria-label="Design Lab sections"><button class="active" data-tab="design">Design</button><button data-tab="experiments">Experiments</button><button data-tab="export">Export</button></nav><div class="lab-tab-content" data-content="design"><div class="lab-section-heading"><strong>Design controls</strong><button data-action="reset-all">Reset all</button></div><div id="lab-controls">${controls()}</div><div class="lab-components"><strong>Component gallery</strong><p>Review the existing PlayPrint elements side by side. Use Compare to view the V6.11.10 foundation.</p><div>${categories.map(x => `<button data-component="${esc(x)}">${esc(x)}</button>`).join('')}</div></div></div><div class="lab-tab-content" data-content="experiments" hidden><div id="lab-experiments"></div></div><div class="lab-tab-content" data-content="export" hidden><h2>Export design package</h2><p>Exports structured JSON settings and Markdown integration notes. No production files are changed.</p><button class="lab-demo-primary" data-action="export">Export selected experiment</button><pre id="lab-export-json"></pre></div><div id="lab-preview" class="lab-preview"></div></div></aside><div id="lab-comparison"></div>`); renderExperiments(); apply(); }
 function activateTab(tab) { document.querySelectorAll('[data-content]').forEach(x => x.hidden = x.dataset.content !== tab); document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('active', x.dataset.tab === tab)); if (tab === 'export') {
     const pre = document.querySelector('#lab-export-json');
     if (pre)
@@ -94,12 +95,22 @@ function restore(experiment) { tokens = structuredClone(experiment.tokens); over
 function action(name) {
     const e = selected();
     if (name === 'open') {
-        document.querySelector('#lab-panel').classList.add('open');
-        document.querySelector('#lab-panel').setAttribute('aria-hidden', 'false');
+        const panel = document.querySelector('#lab-panel');
+        panel.classList.add('open');
+        panel.inert = false;
+        panel.setAttribute('aria-hidden', 'false');
+        const nav = document.querySelector('.lab-nav-tab');
+        nav?.classList.add('active');
+        nav?.setAttribute('aria-expanded', 'true');
     }
     if (name === 'close') {
-        document.querySelector('#lab-panel').classList.remove('open');
-        document.querySelector('#lab-panel').setAttribute('aria-hidden', 'true');
+        const panel = document.querySelector('#lab-panel');
+        panel.classList.remove('open');
+        panel.inert = true;
+        panel.setAttribute('aria-hidden', 'true');
+        const nav = document.querySelector('.lab-nav-tab');
+        nav?.classList.remove('active');
+        nav?.setAttribute('aria-expanded', 'false');
     }
     if (name === 'reset-all' || name === 'reset') {
         tokens = cloneBaseline();
@@ -166,23 +177,15 @@ function action(name) {
     if (name === 'export')
         exportPackage();
 }
-export function mountDesignLab() { panel(); document.addEventListener('input', ev => { const t = ev.target; if (t.dataset.token)
+export function mountDesignLab() { panel(); document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.querySelector('#lab-panel.open'))
+    action('close'); }); document.addEventListener('input', ev => { const t = ev.target; if (t.dataset.token)
     syncControl(t); }); document.addEventListener('change', ev => { const t = ev.target; if (t.dataset.token)
     syncControl(t); if (t.matches('[data-scope]')) {
     currentScope = t.value;
     document.querySelector('#lab-controls').innerHTML = controls();
     apply();
 } if (t.matches('[data-reduced]'))
-    document.querySelector('#lab-panel').classList.toggle('lab-reduced', t.checked); if (t.matches('[data-theme]')) {
-    const light = t.value === 'light';
-    set('color.background', light ? '#f3f4f7' : '#101010');
-    set('color.surface', light ? '#ffffff' : '#1b1b1b');
-    set('color.text', light ? '#191a1f' : '#f4f4f4');
-    set('color.muted', light ? '#626674' : '#a0a0a0');
-    set('color.border', light ? '#d9dce5' : '#343434');
-    document.querySelector('#lab-controls').innerHTML = controls();
-    apply();
-} }); document.addEventListener('click', ev => { const t = ev.target; const reset = t.closest('[data-reset-token]'); if (reset) {
+    document.querySelector('#lab-panel').classList.toggle('lab-reduced', t.checked); }); document.addEventListener('click', ev => { const t = ev.target; const reset = t.closest('[data-reset-token]'); if (reset) {
     reset.classList.add('pressed');
     action('reset-token');
     reset.classList.remove('pressed');

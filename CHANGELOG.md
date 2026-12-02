@@ -1,5 +1,11 @@
 # PlayPrint Lab changelog
 
+## V0.3.0
+
+- Added a dedicated Design Lab tab to the sandbox navigation.
+- Expanded the side-by-side gallery with a fictional game card, popup, comments, and reactions.
+- Kept the Design Lab panel mounted while navigating between application screens.
+
 ## V0.2.1
 
 - Corrected sample comment and reply author names and avatars.

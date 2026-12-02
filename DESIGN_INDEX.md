@@ -13,12 +13,12 @@ The canonical machine-readable catalog is `src/lab/registry/design-registry.json
 
 ## Components and previews
 
-- `lab.panel.design-lab`: `src/lab/core/design-lab.ts`. Floating launcher, tabs, controls, and experiment actions.
+- `lab.panel.design-lab`: `src/lab/core/design-lab.ts`. Dedicated Lab tab, persistent responsive panel, section tabs, controls, and experiment actions.
 - `lab.preview.gallery`: fictional interactive sample components, each supporting scoped token overrides.
 - `lab.animation.preview-interactions`: configurable timing, easing, press, bounce, entrance, expansion, and reduced-motion previews.
 - `lab.layout.responsive-panel`: side panel on wide layouts and bottom sheet on mobile.
 - `lab.experiment.starter`: initial temporary experiment with duplicate, rename, approve, reset, compare, and export actions.
-- Preview gallery: buttons, icons, cards, segmented controls, review cards, profiles, bottom navigation, dialogs, dropdowns, notifications, comments, and replies. Token changes apply to previews immediately.
+- Preview gallery: buttons, icons, game cards, segmented controls, review cards, profiles, bottom navigation, popups, dropdowns, notifications, comments, replies, and reactions. Components appear side by side for review.
 - Comparison view: selected design against a fixed V6.11.10 baseline sample.
 
 ## Fixture data

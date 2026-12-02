@@ -1,6 +1,10 @@
 import { esc, root } from './dom.js';
 
 export const pp635log: [string, string, string[]][] = [
+  ['0.3.0', 'Open the Design Lab from its own tab', [
+    'Added a dedicated Lab tab to the sandbox navigation and kept the Lab panel available as app screens change.',
+    'Expanded the side-by-side component gallery with a fictional game card, popup, comments, and reactions.',
+  ]],
   ['0.2.1', 'Show fictional comment authors', [
     'Display sample account names and avatars on seeded comments and replies.',
   ]],

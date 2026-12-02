@@ -5,3 +5,22 @@
 @media(max-width:560px) { .lab-panel {inset:0;width:100%;transform:translateY(102%);border-radius:18px 18px 0 0}.lab-panel.open {transform:translateY(0)}.lab-body {padding:12px 14px calc(28px + env(safe-area-inset-bottom))}.lab-launcher {right:12px;bottom:calc(76px + env(safe-area-inset-bottom))}.lab-preview-grid {grid-template-columns:1fr!important}.lab-compare-grid {grid-template-columns:1fr}.lab-compare {padding:16px}.lab-exp-actions {grid-template-columns:repeat(2,1fr)} }
 @media(prefers-reduced-motion:reduce) { .lab-panel,.lab-preview,.lab-demo-primary,.lab-demo-quiet,.lab-demo-icon {transition-duration:0ms!important} }
 .lab-control button,.lab-color button,.lab-panel legend button {border:1px solid #ffffff22;background:#ffffff09;color:#c5cad4;border-radius:6px;font-size:10px;padding:4px 7px;cursor:pointer}.lab-control button:active,.lab-color button:active {transform:scale(var(--lab-press))}.lab-panel legend {width:100%}.lab-panel legend button {float:right}.lab-panel .lab-control>span {align-items:center;gap:6px}.lab-panel .lab-control output {margin-left:auto}.lab-color {grid-template-columns:1fr 42px 70px auto}.lab-preview-component {background:var(--lab-gradient,var(--lab-background))}
+
+/* Stage 1 navigation and gallery presentation. */
+.shellnav .lab-nav-tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-weight:700; }
+.shellnav .lab-nav-tab span { display:block; font-size:19px; line-height:23px; color:#f3b93f; }
+.shellnav .lab-nav-tab.active span { color:var(--themeAccent); }
+.lab-panel { width:min(620px,100vw); }
+.lab-header h1 { letter-spacing:-.02em; }
+.lab-preview-toolbar button { border:1px solid var(--lab-accent); border-radius:999px; padding:7px 10px; background:transparent; color:var(--lab-accent); font-size:11px; font-weight:700; }
+.lab-preview-component { scroll-margin:90px; }
+.lab-game-card { display:grid; grid-template-columns:56px minmax(0,1fr) auto; align-items:center; gap:11px; padding:11px; border:1px solid var(--lab-border); border-radius:var(--lab-radius); background:var(--lab-surface); box-shadow:var(--lab-shadow); }
+.lab-game-art { display:grid; place-items:center; width:56px; height:74px; border-radius:8px; background:linear-gradient(145deg,#4d8585,#263958 58%,#a97459); color:#fff; font-size:24px; font-weight:800; }
+.lab-game-card>div:nth-child(2) { display:grid; gap:4px; min-width:0; }
+.lab-game-card small,.lab-game-card span { color:var(--lab-muted); font-size:11px; }
+.lab-game-card strong { color:var(--lab-text); }
+.lab-game-card span b { color:var(--lab-accent); }
+.lab-reactions { margin-top:10px; padding-top:8px; border-top:1px solid var(--lab-border); }
+.lab-components>div { gap:7px; }
+.lab-components button:focus-visible,.lab-preview-toolbar button:focus-visible,.shellnav .lab-nav-tab:focus-visible { outline:2px solid #f3b93f; outline-offset:2px; }
+@media(max-width:560px) { .lab-panel { width:100%; } .lab-preview-toolbar { align-items:flex-start; gap:8px; flex-wrap:wrap; } .lab-game-card { grid-template-columns:48px minmax(0,1fr) auto; } .lab-game-art { width:48px; height:66px; } }
