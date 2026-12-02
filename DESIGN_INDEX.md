@@ -23,6 +23,8 @@ The canonical machine-readable catalog is `src/lab/registry/design-registry.json
 - `lab.animation.preview-interactions`: configurable timing, easing, press, bounce, entrance, expansion, and reduced-motion previews.
 - `lab.layout.responsive-panel`: side panel on wide layouts and bottom sheet on mobile.
 - `lab.experiment.starter`: initial temporary experiment with duplicate, rename, approve, reset, compare, and export actions.
+- `lab.settings.import-export`: `src/lab/core/design-settings.ts`. Versioned JSON for named token values and scoped component overrides; validates schema, supported values, and component scopes before applying. Contains no fictional data or Lab application code.
+- Individual setting reset controls and confirmed Reset All restore token defaults from `src/lab/tokens/baseline.ts`. Reset does not persist across reload.
 - Preview gallery: buttons, icons, game cards, segmented controls, review cards, profiles, bottom navigation, popups, dropdowns, notifications, comments, replies, and reactions. Components appear side by side for review.
 - Comparison view: selected design against a fixed V6.11.10 baseline sample.
 

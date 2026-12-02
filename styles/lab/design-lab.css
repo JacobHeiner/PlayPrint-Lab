@@ -24,3 +24,4 @@
 .lab-components>div { gap:7px; }
 .lab-components button:focus-visible,.lab-preview-toolbar button:focus-visible,.shellnav .lab-nav-tab:focus-visible { outline:2px solid #f3b93f; outline-offset:2px; }
 @media(max-width:560px) { .lab-panel { width:100%; } .lab-preview-toolbar { align-items:flex-start; gap:8px; flex-wrap:wrap; } .lab-game-card { grid-template-columns:48px minmax(0,1fr) auto; } .lab-game-art { width:48px; height:66px; } }
+.lab-settings-json-label {display:block;margin:14px 0 6px;font-size:12px;font-weight:700;color:#d9dce2}.lab-panel #lab-settings-json {box-sizing:border-box;width:100%;resize:vertical;border:1px solid #ffffff22;border-radius:9px;padding:10px;background:#080a0d;color:#d7dbe4;font:11px/1.5 ui-monospace,monospace}.lab-panel #lab-settings-status {min-height:18px}.lab-panel hr {border:0;border-top:1px solid #ffffff1c;margin:20px 0}.lab-panel h3 {font-size:14px}

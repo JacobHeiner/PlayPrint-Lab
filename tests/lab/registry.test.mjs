@@ -26,7 +26,34 @@ test('simulated interactions stay in volatile memory and cover social and profil
 });
 test('Design Lab exposes controls, comparison, experiment management, and export',()=>{
  const source=readFileSync(new URL('../../src/lab/core/design-lab.ts',import.meta.url),'utf8');
- for(const text of ['Typography','Layout','Animation','Appearance','data-action="compare"','data-action="duplicate"','data-action="rename"','data-action="approve"','data-action="export"','data-reset-token','data-reset-group','componentOverrides','data-scope','application/json','text/markdown','productionCommit'])assert.ok(source.includes(text),text);
+ for(const text of ['Typography','Layout','Animation','Appearance','data-action="compare"','data-action="duplicate"','data-action="rename"','data-action="approve"','data-action="export-package"','data-action="settings-export"','data-action="settings-import"','Export Design Settings','data-reset-token','data-reset-group','Reset all settings','window.confirm','componentOverrides','data-scope','application/json','text/markdown','productionCommit'])assert.ok(source.includes(text),text);
+});
+test('Stage 3 exports only design settings and imports them with schema and value validation',async()=>{
+ const source=readFileSync(new URL('../../src/lab/core/design-settings.ts',import.meta.url),'utf8');
+ assert.doesNotMatch(source,/localStorage|sessionStorage|fetch\s*\(/);
+ const {createDesignSettings,parseDesignSettings}=await import('../../app/lab/core/design-settings.js');
+ const {cloneBaseline}=await import('../../app/lab/tokens/baseline.js');
+ const baseline=cloneBaseline();
+ const overrides={'Game card':structuredClone(baseline)};
+ overrides['Game card'].color.accent='#123456';
+ const document=createDesignSettings(baseline,overrides);
+ assert.equal(document.format,'playprint-lab-design-settings');
+ assert.equal(document.configurationVersion,1);
+ assert.ok(document.settings['color.accent'].name);
+ assert.equal(document.componentOverrides['Game card']['color.accent'].value,'#123456');
+ assert.doesNotMatch(JSON.stringify(document),/fictional|sample-data|application code|reviews|profiles/i);
+ const restored=parseDesignSettings(JSON.stringify(document));
+ assert.equal(restored.tokens.color.accent,baseline.color.accent);
+ assert.equal(restored.overrides['Game card'].color.accent,'#123456');
+ assert.throws(()=>parseDesignSettings('{bad json'),/valid JSON/);
+ const incompatible={...document,configurationVersion:99};
+ assert.throws(()=>parseDesignSettings(JSON.stringify(incompatible)),/Unsupported settings version/);
+ const invalid=structuredClone(document);invalid.settings['layout.columns'].value=99;
+ assert.throws(()=>parseDesignSettings(JSON.stringify(invalid)),/supported range/);
+ const unknown=structuredClone(document);unknown.componentOverrides['Unexpected scope']={};
+ assert.throws(()=>parseDesignSettings(JSON.stringify(unknown)),/Unknown component scope/);
+ const otherFoundation={...document,productionFoundation:{version:'V7.0.0',commit:'abc'}};
+ assert.match(parseDesignSettings(JSON.stringify(otherFoundation)).warning,/different production foundation/);
 });
 test('Stage 1 exposes a persistent Lab tab and fictional side-by-side gallery',()=>{
  const shell=readFileSync(new URL('../../src/ui/shell.ts',import.meta.url),'utf8');

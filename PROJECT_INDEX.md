@@ -2,7 +2,7 @@
 
 ## Release and foundation
 
-- Current sandbox release: V0.4.2
+- Current sandbox release: V0.4.3
 - Production visual and functional foundation: V6.11.10, commit `ccc724b684a3e930d509a39816d54deb9fe6c49f`
 - Lab is a distinct application with its own icon, manifest, release history, temporary fictional data, and Design Lab panel.
 - `JacobHeiner/PlayPrint` is read-only. All Lab changes stay in `JacobHeiner/PlayPrint-Lab` on `main`.
@@ -14,7 +14,8 @@
 - `src/application.ts`: inherited PlayPrint screen and interaction setup.
 - `src/ui/shell.ts`: inherited route rendering and navigation.
 - `src/domain/scoring.ts`: inherited game review scoring implementation.
-- `src/lab/core/design-lab.ts`: panel, control rendering, gallery, experiment management, comparison, and existing package export.
+- `src/lab/core/design-lab.ts`: panel, control rendering, gallery, experiment management, comparison, reset and settings import/export UI.
+- `src/lab/core/design-settings.ts`: versioned design-only JSON schema, export construction, and import validation.
 - `src/lab/tokens/baseline.ts`: typed design-token schema and production-matched defaults.
 - `src/lab/tokens/css-variables.ts`: canonical conversion of typed tokens to CSS custom properties.
 - `src/lab/adapters/application-preview.ts`: scoped adapter for temporary global and component-level application previews.

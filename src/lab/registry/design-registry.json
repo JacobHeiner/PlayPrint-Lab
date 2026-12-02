@@ -6,6 +6,25 @@
   },
   "entries": [
     {
+      "id": "lab.settings.import-export",
+      "name": "Design settings management",
+      "description": "Copyable versioned JSON export and schema-validated import for global design tokens and component-specific overrides, plus individual and confirmed full reset controls.",
+      "category": "experiment",
+      "status": "Experimental",
+      "sourceFiles": [
+        "src/lab/core/design-settings.ts",
+        "src/lab/core/design-lab.ts",
+        "styles/lab/design-lab.css"
+      ],
+      "dependencies": ["lab.tokens.foundation", "lab.tokens.application-preview"],
+      "designTokens": ["color.*", "type.*", "layout.*", "size.*", "effects.*", "theme.*", "motion.*"],
+      "productionFiles": ["styles/base.css", "styles/appearance.css"],
+      "productionVersion": "V6.11.10",
+      "integrationRequirements": "Review exported JSON and adapt selected values during a separate authorized production task. Import and approval never modify production.",
+      "knownLimitations": "Configuration version 1 accepts known token paths, ranges, options, and component scopes. Different production foundations are accepted with a compatibility notice after value validation.",
+      "validation": "Stage 3 tests cover export shape, round-trip import, malformed JSON, incompatible schema versions, invalid values, unknown scopes, and foundation warnings."
+    },
+    {
       "id": "lab.tokens.foundation",
       "name": "PlayPrint Lab token foundation",
       "description": "Session-scoped color, typography, layout, sizing, appearance, theme, and motion tokens based on production defaults.",

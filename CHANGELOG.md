@@ -1,5 +1,11 @@
 # PlayPrint Lab changelog
 
+## V0.4.3
+
+- Added a confirmed reset-all action that restores the original PlayPrint appearance, alongside individual setting resets.
+- Added copyable versioned design settings JSON and validated import that applies settings to live previews without exporting app code or fictional data.
+- Preserved the separate experiment integration package export.
+
 ## V0.4.2
 
 - Connected global typography tokens to inherited feed author, review, timestamp, and reaction text while preserving their relative hierarchy.

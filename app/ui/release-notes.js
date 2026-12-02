@@ -1,5 +1,9 @@
 import { esc, root } from './dom.js';
 export const pp635log = [
+    ['0.4.3', 'Import, export, and reset design settings', [
+            'Added individual setting resets and a confirmed reset-all action that restores the original PlayPrint appearance.',
+            'Added versioned, copyable design-only JSON export and validated import with graceful errors and immediate live previews.',
+        ]],
     ['0.4.2', 'Scale live feed typography controls', [
             'Connected global typography tokens to inherited feed author, review, timestamp, and reaction text while retaining their relative sizing.',
         ]],
