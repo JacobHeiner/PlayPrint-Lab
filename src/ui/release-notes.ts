@@ -1,6 +1,9 @@
 import { esc, root } from './dom.js';
 
 export const pp635log: [string, string, string[]][] = [
+  ['0.3.2', 'Repair release documentation encoding', [
+    'Corrected the changelog file so the GitHub Pages documentation build can read it as UTF-8.',
+  ]],
   ['0.3.1', 'Keep the Lab tab state in sync', [
     'Keep the dedicated Lab navigation tab highlighted and expanded when application screens rerender.',
   ]],
