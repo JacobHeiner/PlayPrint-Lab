@@ -4,7 +4,8 @@
 
 - The only repository authorized for modification, commits, and deployments is `JacobHeiner/PlayPrint-Lab` on `main`.
 - `JacobHeiner/PlayPrint` is read-only. Never write to, commit to, or deploy it.
-- Before each write operation, verify `git remote get-url origin` is exactly the Lab repository and `git branch --show-current` is `main`.
+- Before each write operation, verify `git remote get-url origin` resolves to the exact Lab repository on `github.com` and `git branch --show-current` is `main`. Accept only recognized GitHub HTTPS, SSH, or SCP-style remotes for `JacobHeiner/PlayPrint-Lab`.
+- In GitHub Actions, verify `GITHUB_REPOSITORY` is `JacobHeiner/PlayPrint-Lab` and `GITHUB_REF` is `refs/heads/main`; do not rely on `git branch --show-current` because Actions checks out a detached commit.
 - Do not automatically transfer sandbox code into production. An export is a review package only. Production integration requires a separate task that retrieves and evaluates the latest production source.
 
 ## Foundation and behavior

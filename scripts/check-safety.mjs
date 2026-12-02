@@ -1,11 +1,24 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { isAuthorizedExecutionTarget, LAB_REPOSITORY, repositoryFromGitRemote } from './repository-identity.mjs';
 const run = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const fail = message => { console.error(`SAFETY CHECK FAILED: ${message}`); process.exitCode = 1; };
 try {
-  if (run('remote','get-url','origin') !== 'https://github.com/JacobHeiner/PlayPrint-Lab.git') fail('origin must be JacobHeiner/PlayPrint-Lab');
-  if (run('branch','--show-current') !== 'main') fail('branch must be main');
+  const origin = run('remote','get-url','origin');
+  if (repositoryFromGitRemote(origin) !== LAB_REPOSITORY) fail('origin must resolve to JacobHeiner/PlayPrint-Lab on github.com');
+  const inActions = process.env.GITHUB_ACTIONS === 'true';
+  const target = {
+    inActions,
+    repository: process.env.GITHUB_REPOSITORY,
+    ref: process.env.GITHUB_REF,
+    branch: inActions ? '' : run('branch','--show-current'),
+  };
+  if (!isAuthorizedExecutionTarget(target)) {
+    fail(inActions
+      ? 'GitHub Actions must target JacobHeiner/PlayPrint-Lab refs/heads/main'
+      : 'branch must be main');
+  }
 } catch { fail('unable to verify the Lab repository and branch'); }
 for (const path of ['firebase.json','firestore.rules','firestore.indexes.json']) if (existsSync(path)) fail(`production service config remains: ${path}`);
 if (existsSync('.github/workflows')) { const entries=readdirSync('.github/workflows').filter(x=>x!=='.DS_Store'); if(entries.length!==1||entries[0]!=='lab-pages.yml') fail('only the dedicated Lab Pages workflow may exist'); const workflow=readFileSync('.github/workflows/lab-pages.yml','utf8'); for(const required of ['branches: [main]','pages: read','actions/configure-pages@v5','actions/upload-pages-artifact@v4','actions/deploy-pages@v4','npm run check:safety']) if(!workflow.includes(required)) fail(`Lab deployment workflow is missing ${required}`); if(/JacobHeiner\/PlayPrint(?!-Lab)/i.test(workflow)) fail('production repository referenced by workflow'); }
