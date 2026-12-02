@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBrowserHistoryCoordinator } from '../app/state/browser-history.js';
 
-function harness(initialState = null, saved = '[]') {
+function harness(initialState = null, saved = '[]', options = {}) {
+  const storageKey = options.storageKey || 'playprint.browserHistory.v1';
   const stack = [{ state: initialState, url: '/' }];
-  const storage = new Map([['playprint.browserHistory.v1', saved]]);
+  const storage = new Map([[storageKey, saved]]);
   let index = 0;
   const history = {
     get state() { return stack[index].state; },
@@ -19,6 +20,7 @@ function harness(initialState = null, saved = '[]') {
   const restored = [];
   const coordinator = createBrowserHistoryCoordinator({
     history,
+    ...options,
     storage: {
       getItem(key) { return storage.get(key) ?? null; },
       setItem(key, value) { storage.set(key, value); },
@@ -27,7 +29,7 @@ function harness(initialState = null, saved = '[]') {
     getScroll() { return 0; },
     getUrl() { return '/'; },
   });
-  return { coordinator, history, stack, restored, get index() { return index; } };
+  return { coordinator, history, stack, restored, storage, get index() { return index; } };
 }
 
 const route = (identity, data = {}, scroll = 0, overlays = []) => ({ identity, data, scroll, overlays });
@@ -80,6 +82,22 @@ test('refresh restores the active app route without replacing its history entry'
   h.coordinator.start(route('home', { page: 'home' }));
   assert.equal(h.restored[0].data.reviewStage, 'adjust');
   assert.equal(h.history.state.entry.id, 'current');
+});
+
+test('Lab browser history uses separate session storage and ignores production history markers', () => {
+  const active = { identity: 'profile', data: { page: 'profile' }, scroll: 0, overlays: [], id: 'production' };
+  const storageKey = 'playprintLab.browserHistory.v1';
+  const h = harness({ __playPrintHistory: true, entry: active }, '[]', {
+    storageKey,
+    historyMarker: '__playPrintLabHistory',
+  });
+  h.storage.set('playprint.browserHistory.v1', JSON.stringify([active]));
+  h.coordinator.start(route('home', { page: 'home' }));
+  assert.equal(h.restored.length, 0);
+  assert.equal(h.history.state.__playPrintLabHistory, true);
+  assert.equal(h.history.state.entry.data.page, 'home');
+  assert.deepEqual(JSON.parse(h.storage.get(storageKey)), [h.history.state.entry]);
+  assert.deepEqual(JSON.parse(h.storage.get('playprint.browserHistory.v1')), [active]);
 });
 
 test('an overlay entry refreshes into the underlying route, and the base entry allows normal exit', () => {

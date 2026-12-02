@@ -1,6 +1,8 @@
-const storageKey = 'playprint.browserHistory.v1';
-const isEnvelope = (value) => !!value && typeof value === 'object' && value.__playPrintHistory === true;
 export function createBrowserHistoryCoordinator(options) {
+    const storageKey = options.storageKey || 'playprint.browserHistory.v1';
+    const historyMarker = options.historyMarker || '__playPrintHistory';
+    const isEnvelope = (value) => !!value && typeof value === 'object' && value[historyMarker] === true;
+    const envelope = (entry) => ({ [historyMarker]: true, entry });
     let entries = [];
     let current = -1;
     let started = false;
@@ -24,7 +26,7 @@ export function createBrowserHistoryCoordinator(options) {
         const next = { ...entry, id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}` };
         entries = [next];
         current = 0;
-        options.history.replaceState({ __playPrintHistory: true, entry: next }, '', options.getUrl());
+        options.history.replaceState(envelope(next), '', options.getUrl());
         persist();
     }
     function start(entry) {
@@ -53,7 +55,7 @@ export function createBrowserHistoryCoordinator(options) {
                 ? { ...active, identity: active.identity.replace(/\|overlay:.*$/, ''), overlays: [] }
                 : active;
             entries[index] = restored;
-            options.history.replaceState({ __playPrintHistory: true, entry: restored }, '', options.getUrl());
+            options.history.replaceState(envelope(restored), '', options.getUrl());
             persist();
             suppressSync = true;
             try {
@@ -75,7 +77,7 @@ export function createBrowserHistoryCoordinator(options) {
             const updated = { ...active, data: next.data, scroll: options.getScroll() };
             if (current >= 0)
                 entries[current] = updated;
-            options.history.replaceState({ __playPrintHistory: true, entry: updated }, '', options.getUrl());
+            options.history.replaceState(envelope(updated), '', options.getUrl());
             persist();
             return;
         }
@@ -96,7 +98,7 @@ export function createBrowserHistoryCoordinator(options) {
         entries = entries.slice(0, current + 1);
         entries.push(updated);
         current = entries.length - 1;
-        options.history.pushState({ __playPrintHistory: true, entry: updated }, '', options.getUrl());
+        options.history.pushState(envelope(updated), '', options.getUrl());
         persist();
     }
     function updateScroll() {
@@ -105,7 +107,7 @@ export function createBrowserHistoryCoordinator(options) {
             return;
         const updated = { ...active, scroll: options.getScroll() };
         entries[current] = updated;
-        options.history.replaceState({ __playPrintHistory: true, entry: updated }, '', options.getUrl());
+        options.history.replaceState(envelope(updated), '', options.getUrl());
         persist();
     }
     function replaceCurrent(entry) {
@@ -115,7 +117,7 @@ export function createBrowserHistoryCoordinator(options) {
         const updated = { ...entry, id: active.id };
         if (current >= 0)
             entries[current] = updated;
-        options.history.replaceState({ __playPrintHistory: true, entry: updated }, '', options.getUrl());
+        options.history.replaceState(envelope(updated), '', options.getUrl());
         persist();
     }
     function pop(state) {

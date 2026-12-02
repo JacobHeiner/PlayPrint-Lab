@@ -83,6 +83,8 @@ function screenIdentity() {
 const browserHistory = createBrowserHistoryCoordinator({
   history: window.history,
   storage: window.sessionStorage,
+  storageKey: 'playprintLab.browserHistory.v1',
+  historyMarker: '__playPrintLabHistory',
   getUrl: () => window.location.href,
   getScroll: () => window.scrollY,
   onPop: restoreBrowserRoute,

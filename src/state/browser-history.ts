@@ -7,8 +7,8 @@ export interface BrowserRouteEntry {
 }
 
 interface HistoryEnvelope {
-  __playPrintHistory: true;
   entry: BrowserRouteEntry;
+  [key: string]: unknown;
 }
 
 interface HistoryPort {
@@ -21,16 +21,19 @@ interface HistoryPort {
 interface HistoryCoordinatorOptions {
   history: HistoryPort;
   storage: Pick<Storage, 'getItem' | 'setItem'>;
+  storageKey?: string;
+  historyMarker?: string;
   onPop(entry: BrowserRouteEntry): void;
   getScroll(): number;
   getUrl(): string;
 }
 
-const storageKey = 'playprint.browserHistory.v1';
-const isEnvelope = (value: unknown): value is HistoryEnvelope =>
-  !!value && typeof value === 'object' && (value as HistoryEnvelope).__playPrintHistory === true;
-
 export function createBrowserHistoryCoordinator(options: HistoryCoordinatorOptions) {
+  const storageKey = options.storageKey || 'playprint.browserHistory.v1';
+  const historyMarker = options.historyMarker || '__playPrintHistory';
+  const isEnvelope = (value: unknown): value is HistoryEnvelope =>
+    !!value && typeof value === 'object' && (value as Record<string, unknown>)[historyMarker] === true;
+  const envelope = (entry: BrowserRouteEntry): HistoryEnvelope => ({ [historyMarker]: true, entry });
   let entries: BrowserRouteEntry[] = [];
   let current = -1;
   let started = false;
@@ -55,7 +58,7 @@ export function createBrowserHistoryCoordinator(options: HistoryCoordinatorOptio
     const next = { ...entry, id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}` };
     entries = [next];
     current = 0;
-    options.history.replaceState({ __playPrintHistory: true, entry: next } satisfies HistoryEnvelope, '', options.getUrl());
+    options.history.replaceState(envelope(next), '', options.getUrl());
     persist();
   }
 
@@ -82,7 +85,7 @@ export function createBrowserHistoryCoordinator(options: HistoryCoordinatorOptio
         ? { ...active, identity: active.identity.replace(/\|overlay:.*$/, ''), overlays: [] }
         : active;
       entries[index] = restored;
-      options.history.replaceState({ __playPrintHistory: true, entry: restored } satisfies HistoryEnvelope, '', options.getUrl());
+      options.history.replaceState(envelope(restored), '', options.getUrl());
       persist();
       suppressSync = true;
       try {
@@ -100,7 +103,7 @@ export function createBrowserHistoryCoordinator(options: HistoryCoordinatorOptio
         JSON.stringify(active.overlays) === JSON.stringify(next.overlays)) {
       const updated = { ...active, data: next.data, scroll: options.getScroll() };
       if (current >= 0) entries[current] = updated;
-      options.history.replaceState({ __playPrintHistory: true, entry: updated } satisfies HistoryEnvelope, '', options.getUrl());
+      options.history.replaceState(envelope(updated), '', options.getUrl());
       persist();
       return;
     }
@@ -123,7 +126,7 @@ export function createBrowserHistoryCoordinator(options: HistoryCoordinatorOptio
     entries = entries.slice(0, current + 1);
     entries.push(updated);
     current = entries.length - 1;
-    options.history.pushState({ __playPrintHistory: true, entry: updated } satisfies HistoryEnvelope, '', options.getUrl());
+    options.history.pushState(envelope(updated), '', options.getUrl());
     persist();
   }
 
@@ -132,7 +135,7 @@ export function createBrowserHistoryCoordinator(options: HistoryCoordinatorOptio
     if (!active || current < 0) return;
     const updated = { ...active, scroll: options.getScroll() };
     entries[current] = updated;
-    options.history.replaceState({ __playPrintHistory: true, entry: updated } satisfies HistoryEnvelope, '', options.getUrl());
+    options.history.replaceState(envelope(updated), '', options.getUrl());
     persist();
   }
 
@@ -141,7 +144,7 @@ export function createBrowserHistoryCoordinator(options: HistoryCoordinatorOptio
     if (!active) return;
     const updated = { ...entry, id: active.id };
     if (current >= 0) entries[current] = updated;
-    options.history.replaceState({ __playPrintHistory: true, entry: updated } satisfies HistoryEnvelope, '', options.getUrl());
+    options.history.replaceState(envelope(updated), '', options.getUrl());
     persist();
   }
 
