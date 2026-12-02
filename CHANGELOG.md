@@ -1,5 +1,10 @@
 # PlayPrint Lab changelog
 
+## V0.4.1
+
+- Applied light and dark preview themes to inherited PlayPrint surface variables, restoring the application theme when the Lab closes.
+- Extended typography controls to real sandbox feed cards.
+
 ## V0.4.0
 
 - Centralized design values for color, typography, layout, component sizing, appearance effects, and motion.

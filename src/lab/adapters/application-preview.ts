@@ -12,11 +12,13 @@ const scopeTargets: Record<string, string> = {
   'Comments & replies': '#app .commentSheet, #app .commentThread, #app [data-656comment]',
   'Notification & activity': '#app .pp657notice, #app .pp656activity, #app [data-657item]',
 };
+let originalTheme: string | null = null;
 
 export function applyApplicationPreview(tokens: DesignTokens, scope: string, overrides: Record<string, DesignTokens>) {
   const html = document.documentElement;
   applyDesignVariables(html, tokens);
   html.dataset.labTheme = tokens.theme.mode;
+  if (html.classList.contains('lab-design-preview')) html.dataset.theme = tokens.theme.mode;
   html.dataset.labAppMotion = tokens.motion.duration === baseline.motion.duration && tokens.motion.easing === baseline.motion.easing ? 'baseline' : 'changed';
   html.dataset.labAppPress = tokens.motion.press === baseline.motion.press ? 'baseline' : 'changed';
   html.dataset.labAppEffects = tokens.effects.gradient === baseline.effects.gradient && tokens.effects.shadow === baseline.effects.shadow && tokens.effects.borderWidth === baseline.effects.borderWidth ? 'baseline' : 'changed';
@@ -34,7 +36,16 @@ export function applyApplicationPreview(tokens: DesignTokens, scope: string, ove
 }
 
 export function setApplicationPreviewEnabled(enabled: boolean) {
-  document.documentElement.classList.toggle('lab-design-preview', enabled);
+  const html = document.documentElement;
+  if (enabled) {
+    if (!html.classList.contains('lab-design-preview')) originalTheme = html.dataset.theme ?? null;
+    html.classList.add('lab-design-preview');
+  } else {
+    html.classList.remove('lab-design-preview');
+    if (originalTheme === null) delete html.dataset.theme;
+    else html.dataset.theme = originalTheme;
+    originalTheme = null;
+  }
 }
 
 export function setApplicationReducedMotion(enabled: boolean) {

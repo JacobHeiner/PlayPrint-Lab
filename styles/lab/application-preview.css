@@ -12,8 +12,17 @@ html.lab-design-preview body {
 html.lab-design-preview #app {
   --accent: var(--lab-app-accent) !important;
   --themeAccent: var(--lab-app-accent) !important;
+  --pp646page: var(--lab-app-background) !important;
+  --pp646card: var(--lab-app-surface) !important;
+  --pp646ink: var(--lab-app-text) !important;
+  --pp646pin: var(--lab-app-muted) !important;
   padding-inline: var(--lab-app-padding, 16px);
   padding-top: var(--lab-app-padding, 16px);
+  font-family: var(--lab-font) !important;
+  font-size: var(--lab-font-size) !important;
+  font-weight: var(--lab-font-weight) !important;
+  letter-spacing: var(--lab-letter-spacing) !important;
+  line-height: var(--lab-app-body-line) !important;
 }
 
 html.lab-design-preview #app .profileview,
@@ -38,6 +47,13 @@ html.lab-design-preview #app .pp656card {
   padding: var(--lab-app-card-padding, 9px) !important;
   margin-block: var(--lab-app-card-margin, 6px) !important;
   max-width: var(--lab-app-card-width, 100%);
+  background-color: var(--pp646card) !important;
+  color: var(--pp646ink) !important;
+  font-family: var(--lab-font) !important;
+  font-size: var(--lab-font-size) !important;
+  font-weight: var(--lab-font-weight) !important;
+  letter-spacing: var(--lab-letter-spacing) !important;
+  line-height: var(--lab-line-height) !important;
 }
 
 html.lab-design-preview #app .shellnav svg,

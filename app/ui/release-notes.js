@@ -1,5 +1,9 @@
 import { esc, root } from './dom.js';
 export const pp635log = [
+    ['0.4.1', 'Complete light and typography previews', [
+            'Applied the Lab theme to the inherited PlayPrint theme variables while preview is open, then restore the original theme when it closes.',
+            'Extended typography and surface controls to the real sandbox feed cards.',
+        ]],
     ['0.4.0', 'Preview centralized design tokens on real app screens', [
             'Organized appearance, typography, layout, sizing, effects, and motion values into reusable design tokens.',
             'Connected Lab controls to the fictional PlayPrint screens as well as the component gallery, with scoped overrides and light and dark previews.',
