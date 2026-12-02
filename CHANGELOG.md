@@ -1,5 +1,11 @@
 # PlayPrint Lab changelog
 
+## V0.4.4
+
+- Added design system, token reference and architecture documentation, including isolation and production integration procedures.
+- Recorded visual audit findings without redesigning the established appearance.
+- Made Reset All restore the reduced-motion preview preference as well as token values and component overrides.
+
 ## V0.4.3
 
 - Added a confirmed reset-all action that restores the original PlayPrint appearance, alongside individual setting resets.

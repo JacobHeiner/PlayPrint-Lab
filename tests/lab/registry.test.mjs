@@ -55,6 +55,19 @@ test('Stage 3 exports only design settings and imports them with schema and valu
  const otherFoundation={...document,productionFoundation:{version:'V7.0.0',commit:'abc'}};
  assert.match(parseDesignSettings(JSON.stringify(otherFoundation)).warning,/different production foundation/);
 });
+test('Design Lab reset paths restore all settings while preserving isolated individual resets',()=>{
+ const lab=readFileSync(new URL('../../src/lab/core/design-lab.ts',import.meta.url),'utf8');
+ assert.match(lab,/name==='reset-all'[\s\S]*?reducedMotion=matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches[\s\S]*?lab-reduced/);
+ assert.match(lab,/if\(name==='reset-token'\)[\s\S]*?if\(path==='theme\.mode'\)setTheme\('dark'\)/);
+});
+test('Phase 5 documentation covers architecture, tokens, and production isolation',()=>{
+ const system=readFileSync(new URL('../../DESIGN_SYSTEM.md',import.meta.url),'utf8');
+ const tokens=readFileSync(new URL('../../DESIGN_TOKEN_REFERENCE.md',import.meta.url),'utf8');
+ const project=readFileSync(new URL('../../PROJECT_INDEX.md',import.meta.url),'utf8');
+ for(const phrase of ['Production integration process','sessionStorage','visual audit notes'])assert.ok(system.includes(phrase),phrase);
+ for(const token of ['color.accent','type.size','layout.spacing','size.artworkWidth','motion.duration'])assert.ok(tokens.includes(token),token);
+ for(const phrase of ['DESIGN_SYSTEM.md','DESIGN_TOKEN_REFERENCE.md','JacobHeiner/PlayPrint-Lab'])assert.ok(project.includes(phrase),phrase);
+});
 test('Stage 1 exposes a persistent Lab tab and fictional side-by-side gallery',()=>{
  const shell=readFileSync(new URL('../../src/ui/shell.ts',import.meta.url),'utf8');
  const lab=readFileSync(new URL('../../src/lab/core/design-lab.ts',import.meta.url),'utf8');

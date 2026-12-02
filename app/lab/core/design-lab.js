@@ -111,6 +111,8 @@ function action(name) {
             return;
         tokens = cloneBaseline();
         overrides = {};
+        reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.querySelector('#lab-panel').classList.toggle('lab-reduced', reducedMotion);
         snapshot();
         document.querySelector('#lab-controls').innerHTML = controls();
         apply();

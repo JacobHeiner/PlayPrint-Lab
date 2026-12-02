@@ -1,5 +1,9 @@
 import { esc, root } from './dom.js';
 export const pp635log = [
+    ['0.4.4', 'Audit documentation and reset refinements', [
+            'Documented the design system, token values, architecture, isolation boundaries, visual audit findings, and production integration process.',
+            'Reset All now restores the reduced-motion preview to the system preference as well as resetting tokens and component overrides.',
+        ]],
     ['0.4.3', 'Import, export, and reset design settings', [
             'Added individual setting resets and a confirmed reset-all action that restores the original PlayPrint appearance.',
             'Added versioned, copyable design-only JSON export and validated import with graceful errors and immediate live previews.',
