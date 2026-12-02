@@ -1,6 +1,9 @@
 import { esc, root } from './dom.js';
 
 export const pp635log: [string, string, string[]][] = [
+  ['0.3.1', 'Keep the Lab tab state in sync', [
+    'Keep the dedicated Lab navigation tab highlighted and expanded when application screens rerender.',
+  ]],
   ['0.3.0', 'Open the Design Lab from its own tab', [
     'Added a dedicated Lab tab to the sandbox navigation and kept the Lab panel available as app screens change.',
     'Expanded the side-by-side component gallery with a fictional game card, popup, comments, and reactions.',

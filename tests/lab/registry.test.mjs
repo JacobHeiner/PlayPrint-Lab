@@ -31,7 +31,8 @@ test('Design Lab exposes controls, comparison, experiment management, and export
 test('Stage 1 exposes a persistent Lab tab and fictional side-by-side gallery',()=>{
  const shell=readFileSync(new URL('../../src/ui/shell.ts',import.meta.url),'utf8');
  const lab=readFileSync(new URL('../../src/lab/core/design-lab.ts',import.meta.url),'utf8');
- assert.match(shell,/class="lab-nav-tab" data-action="open"/);
+ assert.match(shell,/class="lab-nav-tab\$\{labOpen \? ' active' : ''\}" data-action="open"/);
+ assert.match(shell,/aria-expanded="\$\{labOpen\}"/);
  assert.match(lab,/document\.body\.insertAdjacentHTML/);
  assert.match(lab,/data-design-scope="Game card"/);
  for(const item of ['GAME CARD','PROFILE HEADER','POPUP & DROPDOWN','COMMENTS & REPLIES','Compare with V6.11.10'])assert.ok(lab.includes(item),item);

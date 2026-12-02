@@ -1,23 +1,9 @@
-# PlayPrint Lab changelog
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíß½¢Ö¥¢ëiºÙbë5# PlayPrint Lab changelog
+
+## V0.3.1
+
+- Kept the Lab navigation tab highlighted and expanded when application screens rerender.
 
 ## V0.3.0
 
-- Added a dedicated Design Lab tab to the sandbox navigation.
-- Expanded the side-by-side gallery with a fictional game card, popup, comments, and reactions.
-- Kept the Design Lab panel mounted while navigating between application screens.
-
-## V0.2.1
-
-- Corrected sample comment and reply author names and avatars.
-
-## V0.2.0
-
-- Added memory-only fictional feed activity, profiles, comments, reactions, follows, notifications, and achievements.
-- Seeded the existing review, backlog, favorites, tier list, activity, and appearance flows with fictional data.
-- Added a placeholder achievement artwork asset. All simulated application changes reset on reload.
-
-## V0.1.0
-
-- Established the isolated Lab app using production PlayPrint V6.11.10 as its foundation.
-- Added fictional temporary sample data, an independent application identity, and the first Design Lab panel.
-- Added baseline design tokens, previews, experiments, comparison, and JSON plus Markdown export.
+- Added a Û½-¢G§²ÚîÆ­yÖ–6F–öâ–FVçF—G’ÂæBF†Rf—'7BFW6–vâÆ"æVÂà¢ÒFFVB&6VÆ–æRFW6–vâFö¶Vç2Â&Wf–Ww2ÂW‡W&–ÖVçG2Â6ö×&—6öâÂæB¥4ôâÇW2Ö&¶F÷vâW‡÷'Bà 
