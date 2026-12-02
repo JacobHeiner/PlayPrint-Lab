@@ -17,5 +17,7 @@ attachTouchOverscroll();
 startApplication();
 navigation.page = 'home';
 render();
+document.documentElement.classList.add('pp650ready');
+document.querySelector<HTMLElement>('#app')!.inert = false;
 mountDesignLab();
 document.documentElement.dataset.lab = 'true';
