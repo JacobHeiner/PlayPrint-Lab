@@ -1,11 +1,14 @@
 import { cloneBaseline } from '../tokens/baseline.js';
 import { profiles, reviews, comments, games, activity, tierLists } from '../fixtures/sample-data.js';
 import { pp635log } from '../../ui/release-notes.js';
+import { applyDesignVariables } from '../tokens/css-variables.js';
+import { applyApplicationPreview, setApplicationPreviewEnabled, setApplicationReducedMotion } from '../adapters/application-preview.js';
 const experiments = [{ id: 'experiment-starter', name: 'Starter exploration', status: 'Experimental', tokens: cloneBaseline(), overrides: {} }];
 let activeId = experiments[0].id;
 let tokens = cloneBaseline();
 let currentScope = 'global';
 let overrides = {};
+let reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scopes = ['Buttons & Icons', 'Game card', 'Segmented control', 'Review card', 'Profile element', 'Navigation bar', 'Dialog & dropdown', 'Comments & replies', 'Notification & activity'];
 const baselineValue = (path) => { const [a, b] = path.split('.'); return cloneBaseline()[a][b]; };
 const activeTokens = () => currentScope === 'global' ? tokens : (overrides[currentScope] ?? tokens);
@@ -15,48 +18,39 @@ const snapshot = () => { const e = experiments.find(x => x.id === activeId); if 
 } };
 const groups = {
     Typography: [['Font size', 'type.size', 'range', 12, 24, 1], ['Font weight', 'type.weight', 'range', 300, 800, 100], ['Letter spacing', 'type.spacing', 'range', -1, 3, .1], ['Line height', 'type.line', 'range', 1, 2.2, .1]],
-    Layout: [['Component spacing', 'layout.spacing', 'range', 4, 40, 1], ['Padding', 'layout.padding', 'range', 4, 40, 1], ['Card width', 'layout.cardWidth', 'range', 260, 520, 10], ['Border radius', 'layout.radius', 'range', 0, 32, 1], ['Grid columns', 'layout.columns', 'range', 1, 4, 1]],
+    Layout: [['Component spacing', 'layout.spacing', 'range', 4, 40, 1], ['Padding', 'layout.padding', 'range', 4, 40, 1], ['Margins', 'layout.margin', 'range', 0, 40, 1], ['Card padding', 'layout.cardPadding', 'range', 0, 28, 1], ['Card spacing', 'layout.cardSpacing', 'range', 0, 24, 1], ['Card margin', 'layout.cardMargin', 'range', 0, 24, 1], ['Card width', 'layout.cardWidth', 'range', 260, 660, 10], ['Corner radius', 'layout.radius', 'range', 0, 32, 1], ['Grid columns', 'layout.columns', 'range', 1, 4, 1]],
+    Sizing: [['Button scale', 'size.buttonScale', 'range', .75, 1.5, .05], ['Icon size', 'size.icon', 'range', 12, 40, 1], ['Game artwork width', 'size.artworkWidth', 'range', 24, 88, 2]],
     Animation: [['Duration (ms)', 'motion.duration', 'range', 0, 900, 25], ['Press scale', 'motion.press', 'range', .85, 1, .01], ['Bounce scale', 'motion.bounce', 'range', 1, 1.2, .01]],
 };
 const colors = [['Accent', 'accent'], ['Background', 'background'], ['Surface', 'surface'], ['Text', 'text'], ['Muted text', 'muted'], ['Border', 'border']];
+const themeColors = {
+    dark: { background: '#181818', surface: '#17191f', text: '#eeeeee', muted: '#a0a0a0', border: '#343434' },
+    light: { background: '#fafafa', surface: '#ffffff', text: '#222222', muted: '#626674', border: '#d9dce5' },
+};
 const categories = ['Buttons', 'Icons', 'Game cards', 'Segmented controls', 'Review cards', 'Profile headers', 'Navigation bars', 'Popups', 'Dropdown menus', 'Comments', 'Reactions', 'Notifications'];
-const root = document.documentElement;
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function get(path) { const [a, b] = path.split('.'); return activeTokens()[a][b]; }
 function set(path, value) { if (currentScope !== 'global' && !overrides[currentScope])
     overrides[currentScope] = structuredClone(tokens); const [a, b] = path.split('.'); activeTokens()[a][b] = value; snapshot(); }
+function setTheme(mode) { set('theme.mode', mode); for (const [name, value] of Object.entries(themeColors[mode]))
+    set(`color.${name}`, value); }
 function apply() {
-    root.style.setProperty('--lab-accent', String(tokens.color.accent));
-    root.style.setProperty('--lab-background', String(tokens.color.background));
-    root.style.setProperty('--lab-surface', String(tokens.color.surface));
-    root.style.setProperty('--lab-text', String(tokens.color.text));
-    root.style.setProperty('--lab-muted', String(tokens.color.muted));
-    root.style.setProperty('--lab-border', String(tokens.color.border));
-    root.style.setProperty('--lab-font', String(tokens.type.family));
-    root.style.setProperty('--lab-font-size', `${tokens.type.size}px`);
-    root.style.setProperty('--lab-font-weight', String(tokens.type.weight));
-    root.style.setProperty('--lab-letter-spacing', `${tokens.type.spacing}px`);
-    root.style.setProperty('--lab-line-height', String(tokens.type.line));
-    root.style.setProperty('--lab-space', `${tokens.layout.spacing}px`);
-    root.style.setProperty('--lab-padding', `${tokens.layout.padding}px`);
-    root.style.setProperty('--lab-card-width', `${tokens.layout.cardWidth}px`);
-    root.style.setProperty('--lab-radius', `${tokens.layout.radius}px`);
-    root.style.setProperty('--lab-columns', String(tokens.layout.columns));
-    root.style.setProperty('--lab-duration', `${tokens.motion.duration}ms`);
-    root.style.setProperty('--lab-easing', String(tokens.motion.easing));
-    root.style.setProperty('--lab-press', String(tokens.motion.press));
-    root.style.setProperty('--lab-bounce', String(tokens.motion.bounce));
-    root.style.setProperty('--lab-gradient', tokens.effects.gradient === 'none' ? 'var(--lab-surface)' : String(tokens.effects.gradient));
-    root.style.setProperty('--lab-shadow', String(tokens.effects.shadow));
-    root.style.setProperty('--lab-border-width', `${tokens.effects.borderWidth}px`);
-    document.querySelectorAll('#lab-preview [data-design-scope]').forEach(el => { const v = overrides[el.dataset.designScope || '']; if (!v)
-        return; el.style.setProperty('--lab-accent', String(v.color.accent)); el.style.setProperty('--lab-background', String(v.color.background)); el.style.setProperty('--lab-surface', String(v.color.surface)); el.style.setProperty('--lab-text', String(v.color.text)); el.style.setProperty('--lab-muted', String(v.color.muted)); el.style.setProperty('--lab-border', String(v.color.border)); el.style.setProperty('--lab-font', String(v.type.family)); el.style.setProperty('--lab-font-size', `${v.type.size}px`); el.style.setProperty('--lab-font-weight', String(v.type.weight)); el.style.setProperty('--lab-letter-spacing', `${v.type.spacing}px`); el.style.setProperty('--lab-line-height', String(v.type.line)); el.style.setProperty('--lab-space', `${v.layout.spacing}px`); el.style.setProperty('--lab-padding', `${v.layout.padding}px`); el.style.setProperty('--lab-radius', `${v.layout.radius}px`); el.style.setProperty('--lab-duration', `${v.motion.duration}ms`); el.style.setProperty('--lab-easing', String(v.motion.easing)); el.style.setProperty('--lab-press', String(v.motion.press)); el.style.setProperty('--lab-bounce', String(v.motion.bounce)); el.style.setProperty('--lab-gradient', String(v.effects.gradient)); el.style.setProperty('--lab-shadow', String(v.effects.shadow)); el.style.setProperty('--lab-border-width', `${v.effects.borderWidth}px`); });
+    applyApplicationPreview(tokens, currentScope, overrides);
+    setApplicationReducedMotion(reducedMotion);
+    document.querySelectorAll('#lab-preview [data-design-scope]').forEach(el => { const v = overrides[el.dataset.designScope || '']; if (v)
+        applyDesignVariables(el, v);
+    else
+        el.removeAttribute('style'); });
     renderPreview();
 }
 function controls() {
-    const rows = Object.entries(groups).map(([name, items]) => `<fieldset><legend>${name}<button type="button" data-reset-group="${name}">Reset group</button></legend>${items.map(([label, path, , min, max, step]) => `<label class="lab-control"><span>${label}<output data-output="${path}">${get(path)}</output><button type="button" data-reset-token="${path}">Reset</button></span><input type="range" min="${min}" max="${max}" step="${step}" value="${get(path)}" data-token="${path}"></label>`).join('')}${name === 'Animation' ? `<label class="lab-control"><span>Easing</span><select data-token="motion.easing">${['ease', 'ease-in', 'ease-out', 'ease-in-out', 'cubic-bezier(.2,.8,.2,1)'].map(x => `<option ${activeTokens().motion.easing === x ? 'selected' : ''}>${x}</option>`).join('')}</select><button type="button" data-reset-token="motion.easing">Reset</button></label><label class="lab-check"><input type="checkbox" data-reduced ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'checked' : ''}> Respect reduced motion in previews</label>` : ''}</fieldset>`).join('');
-    const scopeControl = `<label class="lab-control"><span>Apply controls to</span><select data-scope><option value="global" ${currentScope === 'global' ? 'selected' : ''}>All previews</option>${scopes.map(x => `<option value="${esc(x)}" ${currentScope === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
-    const colorRows = `<fieldset><legend>Appearance <button type="button" data-reset-group="Appearance">Reset group</button></legend><label class="lab-control"><span>Gradient</span><select data-token="effects.gradient">${['none', 'linear-gradient(135deg, #252b38, #171a21)', 'linear-gradient(135deg, #163c54, #252344)', 'linear-gradient(135deg, #a74826, #442657)'].map(x => `<option value="${x}" ${activeTokens().effects.gradient === x ? 'selected' : ''}>${x === 'none' ? 'None' : x.includes('163c') ? 'Ocean' : x.includes('a748') ? 'Sunset' : 'Soft slate'}</option>`).join('')}</select><button type="button" data-reset-token="effects.gradient">Reset</button></label><label class="lab-control"><span>Shadow</span><select data-token="effects.shadow">${['none', '0 8px 24px #0005', '0 14px 38px #0009'].map((x, i) => `<option value="${x}" ${activeTokens().effects.shadow === x ? 'selected' : ''}>${['None', 'Soft', 'Bold'][i]}</option>`).join('')}</select><button type="button" data-reset-token="effects.shadow">Reset</button></label><label class="lab-control"><span>Border width <output data-output="effects.borderWidth">${activeTokens().effects.borderWidth}</output></span><input type="range" min="0" max="4" step="1" value="${activeTokens().effects.borderWidth}" data-token="effects.borderWidth"><button type="button" data-reset-token="effects.borderWidth">Reset</button></label><label class="lab-control"><span>Font family</span><select data-token="type.family">${['Inter, system-ui, sans-serif', 'system-ui, sans-serif', 'Georgia, serif', 'ui-monospace, monospace'].map(x => `<option ${activeTokens().type.family === x ? 'selected' : ''}>${x}</option>`).join('')}</select><button type="button" data-reset-token="type.family">Reset</button></label>${colors.map(([label, key]) => `<label class="lab-color"><span>${label}</span><input type="color" value="${activeTokens().color[key]}" data-token="color.${key}"><code>${activeTokens().color[key]}</code><button type="button" data-reset-token="color.${key}">Reset</button></label>`).join('')}<label class="lab-control"><span>Theme</span><select data-theme><option value="dark">Dark</option><option value="light">Light</option></select></label></fieldset>`;
+    const optionField = (label, path, value, options, attribute = 'data-token') => `<label class="lab-control"><span>${label}<output data-output="${path}">${esc(value)}</output></span><select ${attribute}="${path}">${options.map(([key, name]) => `<option value="${esc(key)}" ${value === key ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select><button type="button" data-reset-token="${path}">Reset</button></label>`;
+    const rows = Object.entries(groups).map(([name, items]) => `<fieldset><legend>${name}<button type="button" data-reset-group="${name}">Reset group</button></legend>${items.map(([label, path, , min, max, step]) => `<label class="lab-control"><span>${label}<output data-output="${path}">${get(path)}</output></span><input type="range" min="${min}" max="${max}" step="${step}" value="${get(path)}" data-token="${path}"><button type="button" data-reset-token="${path}">Reset</button></label>`).join('')}${name === 'Animation' ? `${optionField('Easing', 'motion.easing', String(activeTokens().motion.easing), ['ease', 'ease-in', 'ease-out', 'ease-in-out', 'cubic-bezier(.2,.8,.2,1)'].map(x => [x, x]))}<label class="lab-check"><input type="checkbox" data-reduced ${reducedMotion ? 'checked' : ''}> Respect reduced motion in previews</label>` : ''}</fieldset>`).join('');
+    const scopeControl = `<label class="lab-control"><span>Apply controls to</span><output>${currentScope === 'global' ? 'All previews' : esc(currentScope)}</output><select data-scope><option value="global" ${currentScope === 'global' ? 'selected' : ''}>All previews</option>${scopes.map(x => `<option value="${esc(x)}" ${currentScope === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
+    const gradients = [['linear-gradient(135deg, #252b38, #171a21)', 'Soft slate'], ['none', 'None'], ['linear-gradient(135deg, #163c54, #252344)', 'Ocean'], ['linear-gradient(135deg, #a74826, #442657)', 'Sunset']];
+    const shadows = [['0 8px 24px #0005', 'Soft'], ['none', 'None'], ['0 14px 38px #0009', 'Bold']];
+    const fontFamilies = [['system-ui, sans-serif', 'System UI'], ['Inter, system-ui, sans-serif', 'Inter'], ['Georgia, serif', 'Georgia'], ['ui-monospace, monospace', 'Monospace']];
+    const colorRows = `<fieldset><legend>Appearance <button type="button" data-reset-group="Appearance">Reset group</button></legend>${optionField('Theme', 'theme.mode', activeTokens().theme.mode, [['dark', 'Dark'], ['light', 'Light']], 'data-theme')}${optionField('Gradient', 'effects.gradient', String(activeTokens().effects.gradient), gradients)}${optionField('Shadow', 'effects.shadow', String(activeTokens().effects.shadow), shadows)}<label class="lab-control"><span>Border width <output data-output="effects.borderWidth">${activeTokens().effects.borderWidth}px</output></span><input type="range" min="0" max="4" step="1" value="${activeTokens().effects.borderWidth}" data-token="effects.borderWidth"><button type="button" data-reset-token="effects.borderWidth">Reset</button></label>${optionField('Font family', 'type.family', String(activeTokens().type.family), fontFamilies)}${colors.map(([label, key]) => `<label class="lab-color"><span>${label}</span><input type="color" value="${activeTokens().color[key]}" data-token="color.${key}"><output data-output="color.${key}">${activeTokens().color[key]}</output><button type="button" data-reset-token="color.${key}">Reset</button></label>`).join('')}</fieldset>`;
     return scopeControl + colorRows + rows;
 }
 function previewCard(review, compact = false) { return `<article class="lab-sample-card ${compact ? 'compact' : ''}"><div class="lab-review-head"><span class="lab-avatar">${review.author.split(' ').map(x => x[0]).join('')}</span><span><strong>${review.author}</strong><small>${review.time} · ${review.game}</small></span><b class="lab-score">${review.score}</b></div><p>${review.text}</p><div class="lab-reactions">${review.reactions.map(x => `<span>${x}</span>`).join('')} <small>♥ ${review.likes}</small></div></article>`; }
@@ -89,7 +83,7 @@ function activateTab(tab) { document.querySelectorAll('[data-content]').forEach(
 } }
 function syncControl(target) { const path = target.dataset.token; if (!path)
     return; set(path, target instanceof HTMLInputElement && target.type === 'range' ? Number(target.value) : target.value); const out = document.querySelector(`[data-output="${path}"]`); if (out)
-    out.value = target.value; const c = target.closest('.lab-color')?.querySelector('code'); if (c)
+    out.value = path === 'effects.borderWidth' ? `${target.value}px` : target.value; const c = target.closest('.lab-color')?.querySelector('code'); if (c)
     c.textContent = target.value; apply(); }
 function restore(experiment) { tokens = structuredClone(experiment.tokens); overrides = structuredClone(experiment.overrides || {}); document.querySelector('#lab-controls').innerHTML = controls(); apply(); }
 function action(name) {
@@ -102,6 +96,8 @@ function action(name) {
         const nav = document.querySelector('.lab-nav-tab');
         nav?.classList.add('active');
         nav?.setAttribute('aria-expanded', 'true');
+        setApplicationPreviewEnabled(true);
+        apply();
     }
     if (name === 'close') {
         const panel = document.querySelector('#lab-panel');
@@ -111,6 +107,7 @@ function action(name) {
         const nav = document.querySelector('.lab-nav-tab');
         nav?.classList.remove('active');
         nav?.setAttribute('aria-expanded', 'false');
+        setApplicationPreviewEnabled(false);
     }
     if (name === 'reset-all' || name === 'reset') {
         tokens = cloneBaseline();
@@ -125,7 +122,10 @@ function action(name) {
     if (name === 'reset-token') {
         const path = document.querySelector('[data-reset-token].pressed')?.dataset.resetToken;
         if (path) {
-            set(path, baselineValue(path));
+            if (path === 'theme.mode')
+                setTheme('dark');
+            else
+                set(path, baselineValue(path));
             document.querySelector('#lab-controls').innerHTML = controls();
             apply();
         }
@@ -133,7 +133,7 @@ function action(name) {
     if (name === 'reset-group') {
         const group = document.querySelector('[data-reset-group].pressed')?.dataset.resetGroup;
         if (group) {
-            const prefix = group === 'Appearance' ? ['color.', 'type.family', 'effects.'] : group === 'Typography' ? ['type.'] : group === 'Layout' ? ['layout.'] : ['motion.'];
+            const prefix = group === 'Appearance' ? ['color.', 'type.family', 'effects.', 'theme.mode'] : group === 'Typography' ? ['type.'] : group === 'Layout' ? ['layout.'] : group === 'Sizing' ? ['size.'] : ['motion.'];
             const defaults = cloneBaseline();
             for (const p of prefix) {
                 if (p.endsWith('.')) {
@@ -177,37 +177,74 @@ function action(name) {
     if (name === 'export')
         exportPackage();
 }
-export function mountDesignLab() { panel(); document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.querySelector('#lab-panel.open'))
-    action('close'); }); document.addEventListener('input', ev => { const t = ev.target; if (t.dataset.token)
-    syncControl(t); }); document.addEventListener('change', ev => { const t = ev.target; if (t.dataset.token)
-    syncControl(t); if (t.matches('[data-scope]')) {
-    currentScope = t.value;
-    document.querySelector('#lab-controls').innerHTML = controls();
-    apply();
-} if (t.matches('[data-reduced]'))
-    document.querySelector('#lab-panel').classList.toggle('lab-reduced', t.checked); }); document.addEventListener('click', ev => { const t = ev.target; const reset = t.closest('[data-reset-token]'); if (reset) {
-    reset.classList.add('pressed');
-    action('reset-token');
-    reset.classList.remove('pressed');
-    return;
-} const group = t.closest('[data-reset-group]'); if (group) {
-    group.classList.add('pressed');
-    action('reset-group');
-    group.classList.remove('pressed');
-    return;
-} const act = t.closest('[data-action]')?.dataset.action; if (act) {
-    action(act);
-    return;
-} const tab = t.closest('[data-tab]')?.dataset.tab; if (tab) {
-    activateTab(tab);
-    return;
-} const id = t.closest('[data-select]')?.dataset.select; if (id) {
-    activeId = id;
-    restore(selected());
-    renderExperiments();
-    return;
-} const category = t.closest('[data-component]')?.dataset.component; if (category) {
-    document.querySelector('#lab-preview')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    document.querySelector('#lab-preview')?.classList.add('lab-pulse');
-    setTimeout(() => document.querySelector('#lab-preview')?.classList.remove('lab-pulse'), 300);
-} }); }
+export function mountDesignLab() {
+    panel();
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.querySelector('#lab-panel.open'))
+        action('close'); });
+    document.addEventListener('input', ev => { const t = ev.target; if (t.dataset.token)
+        syncControl(t); });
+    document.addEventListener('change', ev => {
+        const t = ev.target;
+        if (t.dataset.token)
+            syncControl(t);
+        if (t.matches('[data-theme]')) {
+            setTheme(t.value);
+            document.querySelector('#lab-controls').innerHTML = controls();
+            apply();
+        }
+        if (t.matches('[data-scope]')) {
+            currentScope = t.value;
+            document.querySelector('#lab-controls').innerHTML = controls();
+            apply();
+        }
+        if (t.matches('[data-reduced]')) {
+            reducedMotion = t.checked;
+            document.querySelector('#lab-panel').classList.toggle('lab-reduced', reducedMotion);
+            setApplicationReducedMotion(reducedMotion);
+        }
+    });
+    document.addEventListener('click', ev => {
+        const t = ev.target;
+        const reset = t.closest('[data-reset-token]');
+        if (reset) {
+            reset.classList.add('pressed');
+            action('reset-token');
+            reset.classList.remove('pressed');
+            return;
+        }
+        const group = t.closest('[data-reset-group]');
+        if (group) {
+            group.classList.add('pressed');
+            action('reset-group');
+            group.classList.remove('pressed');
+            return;
+        }
+        const act = t.closest('[data-action]')?.dataset.action;
+        if (act) {
+            action(act);
+            return;
+        }
+        const tab = t.closest('[data-tab]')?.dataset.tab;
+        if (tab) {
+            activateTab(tab);
+            return;
+        }
+        const id = t.closest('[data-select]')?.dataset.select;
+        if (id) {
+            activeId = id;
+            restore(selected());
+            renderExperiments();
+            return;
+        }
+        const category = t.closest('[data-component]')?.dataset.component;
+        if (category) {
+            document.querySelector('#lab-preview')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.querySelector('#lab-preview')?.classList.add('lab-pulse');
+            setTimeout(() => document.querySelector('#lab-preview')?.classList.remove('lab-pulse'), 300);
+        }
+    });
+    const app = document.querySelector('#app');
+    if (app)
+        new MutationObserver(() => { if (document.documentElement.classList.contains('lab-design-preview'))
+            apply(); }).observe(app, { childList: true, subtree: true });
+}

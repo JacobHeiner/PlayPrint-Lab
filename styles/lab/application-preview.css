@@ -1,0 +1,132 @@
+/* These adapters are inert until the Lab explicitly enables live application preview. */
+html.lab-design-preview body {
+  background: var(--lab-app-background) !important;
+  color: var(--lab-app-text) !important;
+  font-family: var(--lab-font) !important;
+  font-size: var(--lab-font-size) !important;
+  font-weight: var(--lab-font-weight) !important;
+  letter-spacing: var(--lab-letter-spacing) !important;
+  line-height: var(--lab-app-body-line) !important;
+}
+
+html.lab-design-preview #app {
+  --accent: var(--lab-app-accent) !important;
+  --themeAccent: var(--lab-app-accent) !important;
+  padding-inline: var(--lab-app-padding, 16px);
+  padding-top: var(--lab-app-padding, 16px);
+}
+
+html.lab-design-preview #app .profileview,
+html.lab-design-preview #app .shellnav {
+  background: var(--lab-app-surface) !important;
+  color: var(--lab-app-text) !important;
+}
+
+html.lab-design-preview #app .panel {
+  margin-block: var(--lab-app-margin, 12px);
+  padding: var(--lab-app-panel-padding, 18px);
+  border-color: var(--lab-app-border);
+  border-radius: var(--lab-app-radius);
+}
+
+html.lab-design-preview #app .profileview {
+  border-radius: var(--lab-app-radius);
+}
+
+html.lab-design-preview #app .pp656card {
+  gap: var(--lab-app-card-spacing, 4px) !important;
+  padding: var(--lab-app-card-padding, 9px) !important;
+  margin-block: var(--lab-app-card-margin, 6px) !important;
+  max-width: var(--lab-app-card-width, 100%);
+}
+
+html.lab-design-preview #app .shellnav svg,
+html.lab-design-preview #app .profilegrid svg {
+  width: var(--lab-icon-size, 23px);
+  height: var(--lab-icon-size, 23px);
+}
+
+html.lab-design-preview #app .pp656game .pp654cover {
+  width: var(--lab-artwork-width, 42px);
+}
+
+html.lab-design-preview #app .pp654grid {
+  grid-template-columns: repeat(var(--lab-app-grid-columns, auto-fill), minmax(0, 1fr));
+}
+
+html.lab-design-preview #app button {
+  scale: var(--lab-button-scale, 1);
+}
+
+html.lab-design-preview[data-lab-app-motion="changed"] #app :is(.enter, .reveal, .leave, .bounce, button, .lab-expand) {
+  transition-duration: var(--lab-duration);
+  transition-timing-function: var(--lab-easing);
+  animation-duration: var(--lab-duration);
+  animation-timing-function: var(--lab-easing);
+}
+
+html.lab-design-preview[data-lab-app-press="changed"] #app button:active {
+  scale: var(--lab-press);
+}
+
+html.lab-design-preview[data-lab-app-effects="changed"] #app :is(.pp656card, .reviewentry, .profileview, .panel) {
+  background: var(--lab-gradient, var(--lab-app-surface));
+  border-width: var(--lab-border-width);
+  border-color: var(--lab-border);
+  box-shadow: var(--lab-shadow);
+}
+
+html.lab-design-preview [data-lab-app-scope] {
+  --accent: var(--lab-accent);
+  --themeAccent: var(--lab-accent);
+  color: var(--lab-text);
+  font-family: var(--lab-font);
+  font-size: var(--lab-font-size);
+  font-weight: var(--lab-font-weight);
+  letter-spacing: var(--lab-letter-spacing);
+  line-height: var(--lab-line-height);
+  border-radius: var(--lab-radius);
+  transition-duration: var(--lab-duration);
+  transition-timing-function: var(--lab-easing);
+}
+
+html.lab-design-preview [data-lab-app-scope="Review card"],
+html.lab-design-preview [data-lab-app-scope="Game card"],
+html.lab-design-preview [data-lab-app-scope="Profile element"],
+html.lab-design-preview [data-lab-app-scope="Navigation bar"],
+html.lab-design-preview [data-lab-app-scope="Comments & replies"],
+html.lab-design-preview [data-lab-app-scope="Notification & activity"] {
+  background-color: var(--lab-surface);
+  border-color: var(--lab-border);
+  box-shadow: var(--lab-shadow);
+}
+
+html.lab-design-preview [data-lab-app-scope="Review card"],
+html.lab-design-preview [data-lab-app-scope="Profile element"],
+html.lab-design-preview [data-lab-app-scope="Navigation bar"] {
+  padding: var(--lab-padding);
+}
+
+html.lab-design-preview [data-lab-app-scope="Buttons & Icons"] {
+  scale: var(--lab-button-scale, 1);
+}
+
+html.lab-design-preview [data-lab-app-scope="Buttons & Icons"] svg,
+html.lab-design-preview [data-lab-app-scope="Navigation bar"] svg {
+  width: var(--lab-icon-size);
+  height: var(--lab-icon-size);
+}
+
+html.lab-design-preview[data-lab-app-motion="changed"].lab-app-reduced-motion #app *,
+html.lab-design-preview.lab-app-reduced-motion #app * {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.lab-design-preview.lab-app-reduced-motion #app * {
+    scroll-behavior: auto !important;
+  }
+}

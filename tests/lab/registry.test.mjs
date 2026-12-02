@@ -37,3 +37,18 @@ test('Stage 1 exposes a persistent Lab tab and fictional side-by-side gallery',(
  assert.match(lab,/data-design-scope="Game card"/);
  for(const item of ['GAME CARD','PROFILE HEADER','POPUP & DROPDOWN','COMMENTS & REPLIES','Compare with V6.11.10'])assert.ok(lab.includes(item),item);
 });
+test('Stage 2 central tokens connect controls to supported application screens and gallery previews',()=>{
+ const baseline=readFileSync(new URL('../../src/lab/tokens/baseline.ts',import.meta.url),'utf8');
+ const mapping=readFileSync(new URL('../../src/lab/tokens/css-variables.ts',import.meta.url),'utf8');
+ const adapter=readFileSync(new URL('../../src/lab/adapters/application-preview.ts',import.meta.url),'utf8');
+ const styles=readFileSync(new URL('../../styles/lab/application-preview.css',import.meta.url),'utf8');
+ const lab=readFileSync(new URL('../../src/lab/core/design-lab.ts',import.meta.url),'utf8');
+ for(const token of ['color:', 'type:', 'layout:', 'size:', 'effects:', 'motion:', 'theme:'])assert.ok(baseline.includes(token),token);
+ for(const variable of ['--lab-app-background','--lab-app-surface','--lab-app-accent','--lab-app-padding','--lab-app-radius','--lab-app-artwork-width','--lab-app-icon-size','--lab-app-button-scale','--lab-app-motion-duration'])assert.ok(mapping.includes(variable),variable);
+ for(const scope of ['Game card','Review card','Profile element','Navigation bar','Dialog & dropdown','Comments & replies','Notification & activity'])assert.ok(adapter.includes(`'${scope}'`),scope);
+ assert.match(adapter,/lab-design-preview/);
+ assert.match(styles,/html\.lab-design-preview/);
+ assert.match(lab,/applyApplicationPreview\(tokens,currentScope,overrides\)/);
+ assert.match(lab,/data-output="\$\{path\}"/);
+ assert.match(registry.entries.find(x=>x.id==='lab.tokens.application-preview').sourceFiles.join(' '),/application-preview/);
+});

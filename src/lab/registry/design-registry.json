@@ -8,11 +8,14 @@
     {
       "id": "lab.tokens.foundation",
       "name": "PlayPrint Lab token foundation",
-      "description": "Session-scoped color, typography, layout and motion tokens based on production defaults.",
+      "description": "Session-scoped color, typography, layout, sizing, appearance, theme, and motion tokens based on production defaults.",
       "category": "tokens",
       "status": "Experimental",
       "sourceFiles": [
         "src/lab/tokens/baseline.ts",
+        "src/lab/tokens/css-variables.ts",
+        "src/lab/adapters/application-preview.ts",
+        "styles/lab/application-preview.css",
         "styles/lab/design-lab.css"
       ],
       "dependencies": [],
@@ -20,6 +23,9 @@
         "color.*",
         "type.*",
         "layout.*",
+        "size.*",
+        "effects.*",
+        "theme.*",
         "motion.*"
       ],
       "productionFiles": [
@@ -28,8 +34,27 @@
       ],
       "productionVersion": "V6.11.10",
       "integrationRequirements": "Map selected token values to current production CSS variables after retrieving the current production branch.",
-      "knownLimitations": "Preview tokens apply to Design Lab samples and global accent styling only.",
-      "validation": "Token baseline verified against V6.11.10 theme values; automated build and registry tests pass."
+      "knownLimitations": "Application preview selectors cover supported inherited PlayPrint screens; selectors may need adaptation if production markup changes. Preview styling is only active while the Design Lab is open.",
+      "validation": "Central token mapping, application selector scoping, theme handling, and temporary activation are covered by Stage 2 checks. Production preview requires browser validation of representative screens."
+    },
+    {
+      "id": "lab.tokens.application-preview",
+      "name": "Live application preview adapter",
+      "description": "Maps centralized Lab tokens to the inherited PlayPrint application and component-specific preview scopes while the Design Lab is open.",
+      "category": "component",
+      "status": "Experimental",
+      "sourceFiles": [
+        "src/lab/tokens/css-variables.ts",
+        "src/lab/adapters/application-preview.ts",
+        "styles/lab/application-preview.css"
+      ],
+      "dependencies": ["lab.tokens.foundation"],
+      "designTokens": ["color.*", "type.*", "layout.*", "size.*", "effects.*", "theme.*", "motion.*"],
+      "productionFiles": ["styles/base.css", "styles/appearance.css", "styles/components.css"],
+      "productionVersion": "V6.11.10",
+      "integrationRequirements": "Retrieve current production source and verify every mapped selector and token before manually adapting an approved configuration. No Lab preview code is copied automatically.",
+      "knownLimitations": "The adapter supports known PlayPrint screen selectors and the preview gallery. Production markup changes may require selector updates; some design values affect only matching components.",
+      "validation": "Automated tests verify token coverage, selector scoping, opt-in activation, and controls. Responsive browser checks are part of release validation."
     },
     {
       "id": "lab.panel.design-lab",
@@ -49,6 +74,9 @@
         "color.*",
         "type.*",
         "layout.*",
+        "size.*",
+        "theme.*",
+        "effects.*",
         "motion.*"
       ],
       "productionFiles": [

@@ -1,5 +1,10 @@
 import { esc, root } from './dom.js';
 export const pp635log = [
+    ['0.4.0', 'Preview centralized design tokens on real app screens', [
+            'Organized appearance, typography, layout, sizing, effects, and motion values into reusable design tokens.',
+            'Connected Lab controls to the fictional PlayPrint screens as well as the component gallery, with scoped overrides and light and dark previews.',
+            'Kept the production appearance as the default and limited live application styling to the open Lab preview.',
+        ]],
     ['0.3.3', 'Repair the sandbox install lockfile', [
             'Restored the complete dependency lockfile so clean GitHub Actions installs can run.',
         ]],

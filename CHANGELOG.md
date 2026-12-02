@@ -1,5 +1,11 @@
 # PlayPrint Lab changelog
 
+## V0.4.0
+
+- Centralized design values for color, typography, layout, component sizing, appearance effects, and motion.
+- Connected global and component-scoped Lab controls to real sandbox screens and gallery previews.
+- Added light and dark live previews while preserving the normal application appearance outside the open Design Lab.
+
 ## V0.3.3
 
 - Restored the complete dependency lockfile so clean GitHub Actions installs can run.
