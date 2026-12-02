@@ -1,5 +1,9 @@
 # PlayPrint Lab changelog
 
+## V0.4.5
+
+- Prevented the automatically shown modal welcome dialog from blocking navigation on fresh Lab launches. Release notes remain available from the version button.
+
 ## V0.4.4
 
 - Added design system, token reference and architecture documentation, including isolation and production integration procedures.

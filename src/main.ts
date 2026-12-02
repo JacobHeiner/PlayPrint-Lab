@@ -10,6 +10,7 @@ import { initializeFollowGraph } from './services/profiles.js';
 import { initializeDemoInteractions } from './lab/ui/demo-interactions.js';
 import { seedDemoPreferences } from './lab/services/demo-state.js';
 
+document.documentElement.dataset.lab = 'true';
 preventPersistentStorage();
 session.uid = 'user-aurora';
 session.guest = true;
@@ -26,4 +27,3 @@ render();
 document.documentElement.classList.add('pp650ready');
 document.querySelector<HTMLElement>('#app')!.inert = false;
 mountDesignLab();
-document.documentElement.dataset.lab = 'true';
