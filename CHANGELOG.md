@@ -1,5 +1,9 @@
 # PlayPrint Lab changelog
 
+## V0.4.2
+
+- Connected global typography tokens to inherited feed author, review, timestamp, and reaction text while preserving their relative hierarchy.
+
 ## V0.4.1
 
 - Applied light and dark preview themes to inherited PlayPrint surface variables, restoring the application theme when the Lab closes.

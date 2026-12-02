@@ -1,6 +1,9 @@
 import { esc, root } from './dom.js';
 
 export const pp635log: [string, string, string[]][] = [
+  ['0.4.2', 'Scale live feed typography controls', [
+    'Connected global typography tokens to inherited feed author, review, timestamp, and reaction text while retaining their relative sizing.',
+  ]],
   ['0.4.1', 'Complete light and typography previews', [
     'Applied the Lab theme to the inherited PlayPrint theme variables while preview is open, then restore the original theme when it closes.',
     'Extended typography and surface controls to the real sandbox feed cards.',

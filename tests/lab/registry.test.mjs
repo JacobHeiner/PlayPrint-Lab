@@ -44,13 +44,13 @@ test('Stage 2 central tokens connect controls to supported application screens a
  const styles=readFileSync(new URL('../../styles/lab/application-preview.css',import.meta.url),'utf8');
  const lab=readFileSync(new URL('../../src/lab/core/design-lab.ts',import.meta.url),'utf8');
  for(const token of ['color:', 'type:', 'layout:', 'size:', 'effects:', 'motion:', 'theme:'])assert.ok(baseline.includes(token),token);
- for(const variable of ['--lab-app-background','--lab-app-surface','--lab-app-accent','--lab-app-padding','--lab-app-radius','--lab-app-artwork-width','--lab-app-icon-size','--lab-app-button-scale','--lab-app-motion-duration'])assert.ok(mapping.includes(variable),variable);
+ for(const variable of ['--lab-app-background','--lab-app-surface','--lab-app-accent','--lab-app-padding','--lab-app-radius','--lab-app-artwork-width','--lab-app-icon-size','--lab-app-button-scale','--lab-app-font-scale','--lab-app-motion-duration'])assert.ok(mapping.includes(variable),variable);
  for(const scope of ['Game card','Review card','Profile element','Navigation bar','Dialog & dropdown','Comments & replies','Notification & activity'])assert.ok(adapter.includes(`'${scope}'`),scope);
  assert.match(adapter,/lab-design-preview/);
  assert.match(adapter,/originalTheme/);
  assert.match(adapter,/html\.dataset\.theme = tokens\.theme\.mode/);
  assert.match(styles,/html\.lab-design-preview/);
- for(const variable of ['--pp646page','--pp646card','--pp646ink','font-size: var\(--lab-font-size\)','background-color: var\(--pp646card\)'])assert.ok(styles.includes(variable),variable);
+ for(const variable of ['--pp646page','--pp646card','--pp646ink','font-size: var\(--lab-font-size\)','background-color: var\(--pp646card\)','--lab-app-font-scale'])assert.ok(styles.includes(variable),variable);
  assert.match(lab,/applyApplicationPreview\(tokens,currentScope,overrides\)/);
  assert.match(lab,/data-output="\$\{path\}"/);
  assert.match(registry.entries.find(x=>x.id==='lab.tokens.application-preview').sourceFiles.join(' '),/application-preview/);

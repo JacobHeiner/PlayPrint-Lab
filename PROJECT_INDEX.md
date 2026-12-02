@@ -2,7 +2,7 @@
 
 ## Release and foundation
 
-- Current sandbox release: V0.4.1
+- Current sandbox release: V0.4.2
 - Production visual and functional foundation: V6.11.10, commit `ccc724b684a3e930d509a39816d54deb9fe6c49f`
 - Lab is a distinct application with its own icon, manifest, release history, temporary fictional data, and Design Lab panel.
 - `JacobHeiner/PlayPrint` is read-only. All Lab changes stay in `JacobHeiner/PlayPrint-Lab` on `main`.

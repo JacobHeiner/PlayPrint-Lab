@@ -55,6 +55,7 @@ export function designCssVariables(tokens: DesignTokens): Record<string, string>
     '--lab-app-motion-easing': String(tokens.motion.easing),
     '--lab-app-motion-press': String(tokens.motion.press),
     '--lab-app-body-line': tokens.type.line === baseline.type.line ? 'normal' : String(tokens.type.line),
+    '--lab-app-font-scale': String(Number(tokens.type.size) / Number(baseline.type.size)),
   };
 }
 

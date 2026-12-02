@@ -19,7 +19,7 @@ The canonical machine-readable catalog is `src/lab/registry/design-registry.json
 
 - `lab.panel.design-lab`: `src/lab/core/design-lab.ts`. Dedicated Lab tab, persistent responsive panel, section tabs, controls, and experiment actions.
 - `lab.preview.gallery`: fictional interactive sample components, each supporting scoped token overrides.
-- `lab.application.live-preview`: applies global and component-scoped tokens to sandbox body, page and card surfaces, feed typography, profile and navigation, buttons, icons, artwork, motion, and layout. It temporarily switches the inherited theme attribute while open and restores it on close.
+- `lab.application.live-preview`: applies global and component-scoped tokens to sandbox body, page and card surfaces, scaled feed typography, profile and navigation, buttons, icons, artwork, motion, and layout. It temporarily switches the inherited theme attribute while open and restores it on close.
 - `lab.animation.preview-interactions`: configurable timing, easing, press, bounce, entrance, expansion, and reduced-motion previews.
 - `lab.layout.responsive-panel`: side panel on wide layouts and bottom sheet on mobile.
 - `lab.experiment.starter`: initial temporary experiment with duplicate, rename, approve, reset, compare, and export actions.

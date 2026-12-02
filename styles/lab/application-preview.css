@@ -56,6 +56,17 @@ html.lab-design-preview #app .pp656card {
   line-height: var(--lab-line-height) !important;
 }
 
+html.lab-design-preview #app .pp656card :is(.pp656author, .pp656author small, .pp656note, .pp656more, .pp656social button) {
+  font-family: var(--lab-font) !important;
+  letter-spacing: var(--lab-letter-spacing) !important;
+  line-height: var(--lab-line-height) !important;
+}
+
+html.lab-design-preview #app .pp656card .pp656author { font-size: calc(14px * var(--lab-app-font-scale, 1)) !important; }
+html.lab-design-preview #app .pp656card .pp656author small { font-size: calc(11px * var(--lab-app-font-scale, 1)) !important; }
+html.lab-design-preview #app .pp656card .pp656note { font-size: calc(14px * var(--lab-app-font-scale, 1)) !important; }
+html.lab-design-preview #app .pp656card .pp656social button { font-size: calc(12px * var(--lab-app-font-scale, 1)) !important; }
+
 html.lab-design-preview #app .shellnav svg,
 html.lab-design-preview #app .profilegrid svg {
   width: var(--lab-icon-size, 23px);
