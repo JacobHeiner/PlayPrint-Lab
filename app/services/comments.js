@@ -349,10 +349,18 @@ function showComments(key, uid, source, local = false) {
         return authors.get(comment.authorId)?.displayName || (comment.authorId === uid ? pp64profile().name : 'Player');
     }
     function loadAuthors(rows) {
-        if (local)
-            return;
         const ids = new Set(rows.filter((comment) => !comment.deleted)
             .flatMap((comment) => [comment.authorId, comment.replyToAuthorId]));
+        if (local) {
+            for (const id of ids) {
+                if (!id)
+                    continue;
+                const sample = community.demoProfile?.(id);
+                if (sample)
+                    authors.set(id, sample);
+            }
+            return;
+        }
         for (const id of ids) {
             if (!id || authors.has(id) || pendingProfiles.has(id))
                 continue;

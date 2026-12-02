@@ -17,10 +17,12 @@ test('fictional fixtures cover requested social data without durable storage',()
 test('simulated interactions stay in volatile memory and cover social and profile flows',()=>{
  const state=readFileSync(new URL('../../src/lab/services/demo-state.ts',import.meta.url),'utf8');
  const ui=readFileSync(new URL('../../src/lab/ui/demo-interactions.ts',import.meta.url),'utf8');
+ const comments=readFileSync(new URL('../../src/services/comments.ts',import.meta.url),'utf8');
  assert.match(state,/volatileStore\.write/);assert.match(state,/seedComments/);assert.match(state,/toggleFollow/);
  assert.match(state,/const memory = new Map/);
  assert.doesNotMatch(state,/localStorage|sessionStorage|fetch\s*\(/);
  for(const action of ['toggleReaction','openComments','data-651tab','data-lab-follow','achievementsMarkup'])assert.ok(ui.includes(action),action);
+ assert.match(comments,/if \(local\) \{[\s\S]*community\.demoProfile\?\./);
 });
 test('Design Lab exposes controls, comparison, experiment management, and export',()=>{
  const source=readFileSync(new URL('../../src/lab/core/design-lab.ts',import.meta.url),'utf8');

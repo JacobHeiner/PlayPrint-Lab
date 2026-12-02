@@ -1,5 +1,9 @@
 # PlayPrint Lab changelog
 
+## V0.2.1
+
+- Corrected sample comment and reply author names and avatars.
+
 ## V0.2.0
 
 - Added memory-only fictional feed activity, profiles, comments, reactions, follows, notifications, and achievements.

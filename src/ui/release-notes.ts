@@ -1,6 +1,9 @@
 import { esc, root } from './dom.js';
 
 export const pp635log: [string, string, string[]][] = [
+  ['0.2.1', 'Show fictional comment authors', [
+    'Display sample account names and avatars on seeded comments and replies.',
+  ]],
   ['0.2.0', 'Explore fictional PlayPrint activity', [
     'Browse sample reviews in Friends, Popular, and Global feeds, then react and join the conversation.',
     'Search fictional players, open profiles, and follow or unfollow them.',

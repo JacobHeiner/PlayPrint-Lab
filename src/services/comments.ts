@@ -411,9 +411,16 @@ function showComments(key: string, uid: string, source: CommentSource, local = f
   }
 
   function loadAuthors(rows: Comment[]) {
-    if (local) return;
     const ids = new Set(rows.filter((comment) => !comment.deleted)
       .flatMap((comment) => [comment.authorId, comment.replyToAuthorId]));
+    if (local) {
+      for (const id of ids) {
+        if (!id) continue;
+        const sample = community.demoProfile?.(id);
+        if (sample) authors.set(id, sample);
+      }
+      return;
+    }
     for (const id of ids) {
       if (!id || authors.has(id) || pendingProfiles.has(id)) continue;
       pendingProfiles.add(id);
