@@ -4,6 +4,9 @@
 html.pp650ready #app {
   visibility: visible;
 }
+html[data-lab="true"] #app {
+  visibility: visible;
+}
 #pp650screen {
   position: fixed;
   inset: 0;
