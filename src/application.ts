@@ -24,6 +24,7 @@ import {
 } from './ui/reviews.js';
 import { loadAppearanceAndPreferences } from './ui/settings.js';
 import { attachFavoritesEditor } from './ui/favorites.js';
+import { attachGameCommunityActions } from './ui/game-community.js';
 import { attachShellHandlers } from './ui/shell.js';
 import {
   loadTierListsAndAttachHandlers,
@@ -45,6 +46,7 @@ export function startApplication() {
   observeExpandedGameTitles();
   observeGameDetails();
   attachBacklogHandlers();
+  attachGameCommunityActions();
   observeProfileStatus();
   resetActivityView();
   attachFeedNotifications();

@@ -41,6 +41,7 @@ export interface LocalComment {
   time: number;
   id?: string;
   parentId?: string;
+  authorId?: string;
   deleted?: boolean;
 }
 
@@ -85,6 +86,8 @@ function row(doc: QueryDocumentSnapshot<DocumentData>): Comment {
 }
 
 function profile(uid: string) {
+  const sample = community.demoProfile?.(uid);
+  if (sample) return Promise.resolve(sample);
   return loadPublicProfile(uid).then(value => value || {}).catch(() => ({}));
 }
 
@@ -272,7 +275,7 @@ export function openLocalComments(
   const uid = scope || 'local';
   const stored = () => read().map((item, index) => ({ ...item, id: item.id || `legacy-${index}` }));
   const asComment = (item: ReturnType<typeof stored>[number]): Comment =>
-    ({ ...item, localTime: item.time, authorId: uid });
+    ({ ...item, localTime: item.time, authorId: item.authorId || uid });
   showComments(`local.${id}`, uid, {
     async total() {
       return stored().filter((item) => !item.deleted).length;

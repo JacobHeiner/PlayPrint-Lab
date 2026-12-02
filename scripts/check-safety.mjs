@@ -23,7 +23,8 @@ try {
 for (const path of ['firebase.json','firestore.rules','firestore.indexes.json']) if (existsSync(path)) fail(`production service config remains: ${path}`);
 if (existsSync('.github/workflows')) { const entries=readdirSync('.github/workflows').filter(x=>x!=='.DS_Store'); if(entries.length!==1||entries[0]!=='lab-pages.yml') fail('only the dedicated Lab Pages workflow may exist'); const workflow=readFileSync('.github/workflows/lab-pages.yml','utf8'); for(const required of ['branches: [main]','pages: read','actions/configure-pages@v5','actions/upload-pages-artifact@v4','actions/deploy-pages@v4','npm run check:safety']) if(!workflow.includes(required)) fail(`Lab deployment workflow is missing ${required}`); if(/JacobHeiner\/PlayPrint(?!-Lab)/i.test(workflow)) fail('production repository referenced by workflow'); }
 const pkg=JSON.parse(readFileSync('package.json','utf8'));
-if (pkg.name!=='playprint-lab'||pkg.version!=='0.1.0') fail('package identity or initial version mismatch');
+const releaseVersion=readFileSync('src/ui/release-notes.ts','utf8').match(/\[\s*['"](\d+\.\d+\.\d+)['"]/ )?.[1];
+if (pkg.name!=='playprint-lab'||pkg.version!==releaseVersion) fail('package identity or independent release version mismatch');
 if (pkg.dependencies?.firebase || pkg.dependencies?.['firebase-admin'] || pkg.devDependencies?.['firebase-admin']) fail('runtime cloud SDK dependency is present');
 if (pkg.devDependencies?.firebase !== '10.14.1') fail('expected the pinned compile-time type package only');
 const csp=readFileSync('index.html','utf8');

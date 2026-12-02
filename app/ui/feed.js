@@ -16,6 +16,8 @@ import { pp645id } from './journal.js';
 import { pp64avatar, pp64profile, pp64word } from './profile.js';
 import { expandedReviews, fmt, lib, reviewDetails, ringReveal, scoreStyle, track, written, } from './reviews.js';
 import { navigateBrowserBack, render } from './shell.js';
+import { demoPosts } from '../lab/services/demo-state.js';
+import { reviewLibrary } from '../state/review-library.js';
 export const feedView = {};
 function val(key, review = reviewSession.d) {
     return reviewRating(key, review);
@@ -304,7 +306,17 @@ function pp656Refresh() {
 export function pp64home() {
     const feed = pp655Tab;
     const tabs = ['Friends', 'Popular', 'Global'];
-    return `<div class="profileview pp642home"><div class="pp642feedbar"><div class="pp64tabs pp642feedtabs" role="tablist" style="--feed-index:${tabs.indexOf(feed)}">${tabs.map((x) => `<button role="tab" aria-selected="${feed === x}" data-64="feed" data-id="${x}" class="${feed === x ? 'chosen' : ''}">${pp655Icon(x)}<span>${x}</span></button>`).join('')}</div><div class="feed-new-wrap"><button type="button" data-feed-new hidden></button></div></div><div class="pp655body"><div id="pp652feed">No sample activity yet. Open Design Lab for fictional reviews and community previews.</div></div><button class="v624maker pp643float" data-64="status">${pp633Icon('play')} Update Status</button></div>`;
+    const friendRows = demoPosts().filter(post => community.followGraph?.following.has(post.authorId || ''));
+    const rows = feed === 'Friends' ? friendRows : demoPosts();
+    const ordered = feed === 'Popular' ? rows.slice().sort((a, b) => (b.feedLikes || 0) - (a.feedLikes || 0)) : rows;
+    const sampleCards = ordered.map(post => pp656Card(post, false, false, '', feed)).join('');
+    const own = reviewLibrary.library.slice().sort((a, b) => b.saved - a.saved).slice(0, 1).map(review => pp656Card({
+        ...review, id: review.id, type: 'review', time: review.saved, gameId: gameKey(review),
+        authorId: session.uid || undefined, displayName: pp64profile().name, local: true,
+        score: score(review), finalScore: score(review),
+    }, false, false, '', feed)).join('');
+    const content = (feed === 'Friends' ? own + sampleCards : sampleCards) || '<p class="muted">No sample reviews in this feed.</p>';
+    return `<div class="profileview pp642home"><div class="pp642feedbar"><div class="pp64tabs pp642feedtabs" role="tablist" style="--feed-index:${tabs.indexOf(feed)}">${tabs.map((x) => `<button role="tab" aria-selected="${feed === x}" data-64="feed" data-id="${x}" class="${feed === x ? 'chosen' : ''}">${pp655Icon(x)}<span>${x}</span></button>`).join('')}</div><div class="feed-new-wrap"><button type="button" data-feed-new hidden></button></div></div><div class="pp655body"><div id="pp652feed">${content}</div></div><button class="v624maker pp643float" data-64="status">${pp633Icon('play')} Update Status</button></div>`;
 }
 // Local social data boundary; future account integration belongs here.
 export function social(x) {

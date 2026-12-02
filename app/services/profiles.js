@@ -319,7 +319,8 @@ export function pp652SearchSafe() {
     pp651SearchRun();
 }
 export function initializeFollowGraph() {
-    socialState = community.followGraph = { following: new Set(), followers: new Set() };
+    socialState = community.followGraph || { following: new Set(), followers: new Set() };
+    community.followGraph = socialState;
     profileConnection.activeTab = 'Games';
 }
 export function attachSocialSearchAndFollowing() {

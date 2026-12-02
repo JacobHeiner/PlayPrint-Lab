@@ -22,6 +22,7 @@ import { favoriteView } from './favorites.js';
 import { appearance, preferencesPanel } from './settings.js';
 import { profileCounters, render, sectionPage } from './shell.js';
 import { v624tipSetting, v625weightSetting, v6Rank, v6Shelf } from './tier-lists.js';
+import { achievementsMarkup } from '../lab/ui/demo-interactions.js';
 
 export function pp64profile(): PlayerProfile {
   return readPref('playprint.profile64', {
@@ -309,6 +310,8 @@ export function profilePage() {
               ? v6Rank()
               : navigation.section === 'Game Shelf'
                 ? v6Shelf()
+                  : navigation.section === 'Achievements'
+                    ? `<div class="profileview"><p class="muted">Fictional achievement progress for this sandbox profile.</p>${achievementsMarkup()}</div>`
                 : navigation.section === 'Play Activity'
                   ? pp64activity()
                   : navigation.section === 'Backlog'

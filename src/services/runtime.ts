@@ -15,6 +15,7 @@ interface Session {
 export const session: Session = { uid: null, guest: false, defaultName: '' };
 
 interface Community {
+  demoProfile?(id: string): { displayName?: string; icon?: number; color?: string; iconColor?: string } | undefined;
   followGraph?: { following: Set<string>; followers: Set<string> };
   refreshSearch?(): void;
   refreshFeed?(): void;

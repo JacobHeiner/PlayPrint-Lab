@@ -1,9 +1,14 @@
 import { esc, root } from './dom.js';
 export const pp635log = [
+    ['0.2.0', 'Explore fictional PlayPrint activity', [
+            'Browse sample reviews in Friends, Popular, and Global feeds, then react and join the conversation.',
+            'Search fictional players, open profiles, and follow or unfollow them.',
+            'Try the review, backlog, favorites, tier list, status, and appearance flows with temporary sample data.',
+            'View sample notifications and achievement progress. All application changes reset when you reload.',
+        ]],
     ['0.1.0', 'Welcome to PlayPrint Lab', [
-            'Explore the PlayPrint experience in a separate design sandbox.',
-            'Adjust design tokens, compare previews, manage experiments, and export design packages.',
-            'Sample accounts and activity are fictional, and sandbox changes reset when you reload.',
+            'Established the separate PlayPrint Lab application and initial PlayPrint foundation.',
+            'Added the initial Design Lab panel, previews, experiments, comparison, and export.',
         ]],
 ];
 export function attachReleaseNotes() {

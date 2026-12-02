@@ -1,5 +1,11 @@
 # PlayPrint Lab changelog
 
+## V0.2.0
+
+- Added memory-only fictional feed activity, profiles, comments, reactions, follows, notifications, and achievements.
+- Seeded the existing review, backlog, favorites, tier list, activity, and appearance flows with fictional data.
+- Added a placeholder achievement artwork asset. All simulated application changes reset on reload.
+
 ## V0.1.0
 
 - Established the isolated Lab app using production PlayPrint V6.11.10 as its foundation.

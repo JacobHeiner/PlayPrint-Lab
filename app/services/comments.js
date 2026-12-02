@@ -24,6 +24,9 @@ function row(doc) {
     return { ...doc.data(), id: doc.id };
 }
 function profile(uid) {
+    const sample = community.demoProfile?.(uid);
+    if (sample)
+        return Promise.resolve(sample);
     return loadPublicProfile(uid).then(value => value || {}).catch(() => ({}));
 }
 const commentCountTtl = 120000;
@@ -217,7 +220,7 @@ function remoteSource(key, uid) {
 export function openLocalComments(id, read, write) {
     const uid = scope || 'local';
     const stored = () => read().map((item, index) => ({ ...item, id: item.id || `legacy-${index}` }));
-    const asComment = (item) => ({ ...item, localTime: item.time, authorId: uid });
+    const asComment = (item) => ({ ...item, localTime: item.time, authorId: item.authorId || uid });
     showComments(`local.${id}`, uid, {
         async total() {
             return stored().filter((item) => !item.deleted).length;

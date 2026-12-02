@@ -19,9 +19,12 @@ test('production network endpoints and deployment configuration are absent', () 
   const pkg=JSON.parse(read('package.json'));assert.equal(pkg.dependencies?.firebase,undefined);assert.equal(pkg.devDependencies.firebase,'10.14.1');
   for(const pattern of [/workers\.dev/i,/formspree\.io/i,/firebaseapp\.com/i,/gstatic\.com\/firebase/i,/playprint-4fae8/i,/jacobheiner\.github\.io\/PlayPrint/i]) assert.doesNotMatch(sources,pattern);
 });
-test('Lab release starts at V0.1.0 and the manifest has a separate install identity', () => {
+test('Lab release version matches its independent manifest identity', () => {
   const html=read('index.html'),manifest=JSON.parse(read('manifest.webmanifest'));
-  assert.match(html,/<title>PlayPrint Lab V0\.1\.0<\/title>/);
+  const pkg=JSON.parse(read('package.json'));
+  const version=read('src/ui/release-notes.ts').match(/\[\s*['"](\d+\.\d+\.\d+)['"]/)[1];
+  assert.equal(pkg.version,version);
+  assert.match(html,new RegExp(`<title>PlayPrint Lab V${version.replaceAll('.','\\.')}<\\/title>`));
   assert.equal(manifest.name,'PlayPrint Lab');
   assert.equal(manifest.id,'./?app=playprint-lab');
 });
